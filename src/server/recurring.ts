@@ -21,16 +21,10 @@ import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
 import { rateConverter } from '@/server/convert'
 import { ensureExchangeRates } from '@/server/exchange-rates'
-import { requireMembership } from '@/server/membership'
+import { requireMembership, requireWriter } from '@/server/membership'
 import { checkMovement } from '@/server/movement'
 import { createDueTransactions } from '@/server/recurring-due'
 import { spaceInput } from '@/server/spaces'
-
-async function requireWriter(userId: string, spaceId: string) {
-  const space = await requireMembership(userId, spaceId)
-  if (space.role === 'viewer') throw new Error(m.setup_viewers_cannot_change())
-  return space
-}
 
 // Active rules first by their next date, ended ones last.
 export const listRecurringRules = createServerFn({ method: 'GET' })

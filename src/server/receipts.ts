@@ -7,7 +7,7 @@ import { receipt, transaction } from '@/db/schema'
 import { decodeReceipt } from '@/lib/receipt-image'
 import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
-import { requireMembership } from '@/server/membership'
+import { requireWriter } from '@/server/membership'
 import { spaceInput } from '@/server/spaces'
 
 // Receipts share the home server's disk with every other app: 100 MB per space is a few
@@ -16,18 +16,16 @@ const SPACE_LIMIT_BYTES = 100_000_000
 
 const receiptInput = spaceInput.extend({ transactionId: z.uuid() })
 
-async function requireEditor(userId: string, spaceId: string) {
-  const space = await requireMembership(userId, spaceId)
-  if (space.role === 'viewer') throw new Error(m.txn_viewers_cannot_change())
-  return space
-}
-
 // Attaches or replaces the receipt photo of a transaction.
 export const saveReceipt = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(receiptInput.extend({ image: z.string().max(1_400_000) }))
   .handler(async ({ context, data }) => {
-    const space = await requireEditor(context.user.id, data.spaceId)
+    const space = await requireWriter(
+      context.user.id,
+      data.spaceId,
+      m.txn_viewers_cannot_change(),
+    )
     const image = decodeReceipt(data.image)
     if (!image) throw new Error(m.txn_receipt_invalid())
     const [[owned], [usage]] = await Promise.all([
@@ -65,7 +63,11 @@ export const deleteReceipt = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(receiptInput)
   .handler(async ({ context, data }) => {
-    const space = await requireEditor(context.user.id, data.spaceId)
+    const space = await requireWriter(
+      context.user.id,
+      data.spaceId,
+      m.txn_viewers_cannot_change(),
+    )
     await db
       .delete(receipt)
       .where(

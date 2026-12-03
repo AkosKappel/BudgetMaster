@@ -30,7 +30,7 @@ import { env } from '@/env'
 import { m } from '@/paraglide/messages.js'
 import { logActivity } from '@/server/activity-log'
 import { authMiddleware } from '@/server/auth'
-import { requireMembership } from '@/server/membership'
+import { requireMembership, requireWriter } from '@/server/membership'
 import { checkMovement } from '@/server/movement'
 import { spaceInput } from '@/server/spaces'
 import {
@@ -194,8 +194,11 @@ type ValidInput = z.output<typeof transactionInput>
 // Checks the role and the tags; checkMovement covers wallets, category and currencies.
 // Returns the row to store.
 async function prepare(userId: string, input: ValidInput) {
-  const space = await requireMembership(userId, input.spaceId)
-  if (space.role === 'viewer') throw new Error(m.txn_viewers_cannot_change())
+  const space = await requireWriter(
+    userId,
+    input.spaceId,
+    m.txn_viewers_cannot_change(),
+  )
 
   const split = input.splits.length > 0
   if (split) {
@@ -328,8 +331,11 @@ export const deleteTransaction = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(spaceInput.extend({ id: z.uuid() }))
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    if (space.role === 'viewer') throw new Error(m.txn_viewers_cannot_change())
+    const space = await requireWriter(
+      context.user.id,
+      data.spaceId,
+      m.txn_viewers_cannot_change(),
+    )
     await db.transaction(async (tx) => {
       // Tags and splits go with the row (cascade), so the log keeps them for a restore.
       const snapshot = await snapshotOf(tx, space.id, data.id)
@@ -351,8 +357,11 @@ export const restoreTransaction = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(spaceInput.extend({ eventId: z.uuid() }))
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    if (space.role === 'viewer') throw new Error(m.txn_viewers_cannot_change())
+    const space = await requireWriter(
+      context.user.id,
+      data.spaceId,
+      m.txn_viewers_cannot_change(),
+    )
     const event = await recentEvent(space.id, data.eventId, 'deleted')
     const snapshot = event?.details.snapshot
     if (!event || !snapshot) throw new Error(m.txn_undo_delete_unavailable())
@@ -387,8 +396,11 @@ export const undoChange = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(spaceInput.extend({ eventId: z.uuid() }))
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    if (space.role === 'viewer') throw new Error(m.txn_viewers_cannot_change())
+    const space = await requireWriter(
+      context.user.id,
+      data.spaceId,
+      m.txn_viewers_cannot_change(),
+    )
     const event = await recentEvent(space.id, data.eventId, 'updated')
     const previous = event?.details.previous
     if (!event || !previous) throw new Error(m.txn_undo_change_unavailable())

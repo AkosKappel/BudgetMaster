@@ -26,3 +26,14 @@ export async function requireMembership(userId: string, spaceId: string) {
   if (!row) throw new Error(m.acct_space_not_found())
   return row
 }
+
+// Viewers can read a space but not change it.
+export async function requireWriter(
+  userId: string,
+  spaceId: string,
+  message = m.setup_viewers_cannot_change(),
+) {
+  const space = await requireMembership(userId, spaceId)
+  if (space.role === 'viewer') throw new Error(message)
+  return space
+}

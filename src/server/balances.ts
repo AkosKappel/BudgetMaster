@@ -10,7 +10,7 @@ import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
 import { converted } from '@/server/convert'
 import { ensureExchangeRates } from '@/server/exchange-rates'
-import { requireMembership } from '@/server/membership'
+import { requireMembership, requireWriter } from '@/server/membership'
 import { spaceInput } from '@/server/spaces'
 
 const membersOf = (spaceId: string) =>
@@ -110,8 +110,11 @@ export const recordSettlement = createServerFn({ method: 'POST' })
     }),
   )
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    if (space.role === 'viewer') throw new Error(m.acct_viewers_cannot_change())
+    const space = await requireWriter(
+      context.user.id,
+      data.spaceId,
+      m.acct_viewers_cannot_change(),
+    )
     if (data.fromUserId === data.toUserId)
       throw new Error(m.acct_settle_same_member())
     const members = await membersOf(space.id)

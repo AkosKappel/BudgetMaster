@@ -8,16 +8,10 @@ import { goalProgress } from '@/lib/goals'
 import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
-import { requireMembership } from '@/server/membership'
+import { requireMembership, requireWriter } from '@/server/membership'
 import { createDueTransactions } from '@/server/recurring-due'
 import { spaceInput } from '@/server/spaces'
 import { walletBalances } from '@/server/wallet-balances'
-
-async function requireWriter(userId: string, spaceId: string) {
-  const space = await requireMembership(userId, spaceId)
-  if (space.role === 'viewer') throw new Error(m.setup_viewers_cannot_change())
-  return space
-}
 
 // Goals with their wallet's balance today as the amount saved, soonest date first.
 export const listGoals = createServerFn({ method: 'GET' })

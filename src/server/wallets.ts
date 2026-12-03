@@ -10,15 +10,9 @@ import { ICONS } from '@/lib/icons'
 import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
-import { requireMembership } from '@/server/membership'
+import { requireMembership, requireWriter } from '@/server/membership'
 import { spaceInput } from '@/server/spaces'
 import { walletBalances } from '@/server/wallet-balances'
-
-async function requireWriter(userId: string, spaceId: string) {
-  const space = await requireMembership(userId, spaceId)
-  if (space.role === 'viewer') throw new Error(m.setup_viewers_cannot_change())
-  return space
-}
 
 // Every wallet with its balance today, archived ones included so they can be restored.
 export const listWallets = createServerFn({ method: 'GET' })

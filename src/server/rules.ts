@@ -6,14 +6,8 @@ import { db } from '@/db'
 import { categorizationRule, category } from '@/db/schema'
 import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
-import { requireMembership } from '@/server/membership'
+import { requireMembership, requireWriter } from '@/server/membership'
 import { spaceInput } from '@/server/spaces'
-
-async function requireWriter(userId: string, spaceId: string) {
-  const space = await requireMembership(userId, spaceId)
-  if (space.role === 'viewer') throw new Error(m.setup_viewers_cannot_change())
-  return space
-}
 
 export const listRules = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])

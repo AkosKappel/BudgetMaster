@@ -11,7 +11,7 @@ import { authMiddleware } from '@/server/auth'
 import { categoryLines } from '@/server/category-lines'
 import { sumConverted } from '@/server/convert'
 import { ensureExchangeRates } from '@/server/exchange-rates'
-import { requireMembership } from '@/server/membership'
+import { requireMembership, requireWriter } from '@/server/membership'
 import { createDueTransactions } from '@/server/recurring-due'
 import { spaceInput } from '@/server/spaces'
 
@@ -269,8 +269,11 @@ export const setBudget = createServerFn({ method: 'POST' })
     }),
   )
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    if (space.role === 'viewer') throw new Error(m.ov_budgets_viewer_error())
+    const space = await requireWriter(
+      context.user.id,
+      data.spaceId,
+      m.ov_budgets_viewer_error(),
+    )
     if (data.categoryId) {
       const [cat] = await db
         .select({ type: category.type })
@@ -303,8 +306,11 @@ export const deleteBudget = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(spaceInput.extend({ categoryId: z.uuid().nullable() }))
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    if (space.role === 'viewer') throw new Error(m.ov_budgets_viewer_error())
+    const space = await requireWriter(
+      context.user.id,
+      data.spaceId,
+      m.ov_budgets_viewer_error(),
+    )
     await db
       .delete(budget)
       .where(

@@ -25,7 +25,7 @@ import { addDays } from '@/lib/recurrence'
 import { ruleFor } from '@/lib/rules'
 import { m } from '@/paraglide/messages.js'
 import { authMiddleware, readAuthMiddleware } from '@/server/auth'
-import { requireMembership } from '@/server/membership'
+import { requireMembership, requireWriter } from '@/server/membership'
 import { spaceInput } from '@/server/spaces'
 
 const MAX_ROWS = 1000
@@ -58,8 +58,7 @@ async function requireWallet(
   spaceId: string,
   walletId: string,
 ) {
-  const space = await requireMembership(userId, spaceId)
-  if (space.role === 'viewer') throw new Error(m.setup_viewers_cannot_change())
+  const space = await requireWriter(userId, spaceId)
   const [found] = await db
     .select({ id: wallet.id })
     .from(wallet)
@@ -308,9 +307,7 @@ export const undoImport = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(spaceInput.extend({ id: z.uuid() }))
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    if (space.role === 'viewer')
-      throw new Error(m.setup_viewers_cannot_change())
+    const space = await requireWriter(context.user.id, data.spaceId)
     return db.transaction(async (tx) => {
       const [batch] = await tx
         .select({ id: importBatch.id })

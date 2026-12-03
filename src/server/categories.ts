@@ -14,14 +14,8 @@ import {
 import { ICONS } from '@/lib/icons'
 import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
-import { requireMembership } from '@/server/membership'
+import { requireMembership, requireWriter } from '@/server/membership'
 import { spaceInput } from '@/server/spaces'
-
-async function requireWriter(userId: string, spaceId: string) {
-  const space = await requireMembership(userId, spaceId)
-  if (space.role === 'viewer') throw new Error(m.setup_viewers_cannot_change())
-  return space
-}
 
 // Every category of the space, archived ones included, so they can be restored.
 export const listCategories = createServerFn({ method: 'GET' })
