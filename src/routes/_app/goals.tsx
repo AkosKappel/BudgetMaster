@@ -4,21 +4,14 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { CircleCheck, Goal as GoalIcon, Plus } from 'lucide-react'
+import { CircleCheck, Goal as GoalIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { FormError } from '@/components/auth-page'
-import { BackLink } from '@/components/back-link'
 import { EmptyState } from '@/components/empty-state'
+import { EditorDrawer, SettingsHeader } from '@/components/settings-page'
 import { Button } from '@/components/ui/button'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatShortDate } from '@/lib/format-date'
@@ -75,21 +68,12 @@ function Goals() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink to="/more">{m.setup_back_more()}</BackLink>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {m.setup_goals_title()}
-        </h1>
-        {data.canWrite && (
-          <Button onClick={() => setEditor({ mode: 'create' })}>
-            <Plus />
-            {m.setup_goals_new()}
-          </Button>
-        )}
-      </div>
-      <p className="max-w-prose text-muted-foreground">
-        {m.setup_goals_intro()}
-      </p>
+      <SettingsHeader
+        title={m.setup_goals_title()}
+        newLabel={m.setup_goals_new()}
+        onNew={data.canWrite ? () => setEditor({ mode: 'create' }) : undefined}
+        intro={m.setup_goals_intro()}
+      />
 
       {data.goals.length === 0 ? (
         <EmptyState icon={GoalIcon}>{m.setup_goals_empty()}</EmptyState>
@@ -110,48 +94,36 @@ function Goals() {
         </ul>
       )}
 
-      <Drawer
+      <EditorDrawer
         open={editor !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            save.reset()
-            setEditor(null)
-          }
+        onClose={() => {
+          save.reset()
+          setEditor(null)
         }}
+        title={editing ? m.setup_goals_edit() : m.setup_goals_new()}
+        description={m.setup_goals_drawer_description()}
       >
-        <DrawerContent>
-          <div className="mx-auto max-h-[85dvh] w-full max-w-md overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-            <DrawerHeader className="px-0 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
-              <DrawerTitle>
-                {editing ? m.setup_goals_edit() : m.setup_goals_new()}
-              </DrawerTitle>
-              <DrawerDescription>
-                {m.setup_goals_drawer_description()}
-              </DrawerDescription>
-            </DrawerHeader>
-            {editor && (
-              <GoalForm
-                key={editing?.id ?? 'new'}
-                spaceId={space.id}
-                goal={editing}
-                pending={save.isPending}
-                error={save.error?.message}
-                onSubmit={(values) => save.mutate(values)}
-              />
-            )}
-            {editing && (
-              <Button
-                variant="ghost"
-                className="mt-2 w-full text-destructive hover:text-destructive"
-                disabled={remove.isPending}
-                onClick={() => remove.mutate(editing.id)}
-              >
-                {m.setup_goals_delete()}
-              </Button>
-            )}
-          </div>
-        </DrawerContent>
-      </Drawer>
+        {editor && (
+          <GoalForm
+            key={editing?.id ?? 'new'}
+            spaceId={space.id}
+            goal={editing}
+            pending={save.isPending}
+            error={save.error?.message}
+            onSubmit={(values) => save.mutate(values)}
+          />
+        )}
+        {editing && (
+          <Button
+            variant="ghost"
+            className="mt-2 w-full text-destructive hover:text-destructive"
+            disabled={remove.isPending}
+            onClick={() => remove.mutate(editing.id)}
+          >
+            {m.setup_goals_delete()}
+          </Button>
+        )}
+      </EditorDrawer>
     </div>
   )
 }

@@ -4,22 +4,15 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Plus, Tag } from 'lucide-react'
+import { Tag } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { FormError } from '@/components/auth-page'
-import { BackLink } from '@/components/back-link'
 import { EmptyState } from '@/components/empty-state'
 import { ColorPicker } from '@/components/pickers'
+import { EditorDrawer, SettingsHeader } from '@/components/settings-page'
 import { Button } from '@/components/ui/button'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { COLORS } from '@/lib/icons'
@@ -62,21 +55,12 @@ function Tags() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink to="/more">{m.setup_back_more()}</BackLink>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {m.setup_tags_title()}
-        </h1>
-        {data.canWrite && (
-          <Button onClick={() => setEditor({ mode: 'create' })}>
-            <Plus />
-            {m.setup_tags_new()}
-          </Button>
-        )}
-      </div>
-      <p className="max-w-prose text-muted-foreground">
-        {m.setup_tags_intro()}
-      </p>
+      <SettingsHeader
+        title={m.setup_tags_title()}
+        newLabel={m.setup_tags_new()}
+        onNew={data.canWrite ? () => setEditor({ mode: 'create' }) : undefined}
+        intro={m.setup_tags_intro()}
+      />
 
       {data.tags.length === 0 ? (
         <EmptyState icon={Tag}>{m.setup_tags_empty()}</EmptyState>
@@ -113,50 +97,40 @@ function Tags() {
         </ul>
       )}
 
-      <Drawer
+      <EditorDrawer
         open={editor !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            save.reset()
-            setEditor(null)
-          }
+        onClose={() => {
+          save.reset()
+          setEditor(null)
         }}
+        title={editing ? m.setup_tags_edit() : m.setup_tags_new()}
+        description={
+          editing
+            ? m.setup_tags_used_by({ count: editing.uses })
+            : m.setup_tags_new_description()
+        }
       >
-        <DrawerContent>
-          <div className="mx-auto max-h-[85dvh] w-full max-w-md overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-            <DrawerHeader className="px-0 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
-              <DrawerTitle>
-                {editing ? m.setup_tags_edit() : m.setup_tags_new()}
-              </DrawerTitle>
-              <DrawerDescription>
-                {editing
-                  ? m.setup_tags_used_by({ count: editing.uses })
-                  : m.setup_tags_new_description()}
-              </DrawerDescription>
-            </DrawerHeader>
-            {editor && (
-              <TagForm
-                key={editing?.id ?? 'new'}
-                defaults={editing ?? { name: '', color: COLORS[13] }}
-                editing={editing !== null}
-                pending={save.isPending}
-                error={save.error?.message}
-                onSubmit={(values) => save.mutate(values)}
-              />
-            )}
-            {editing && (
-              <Button
-                variant="ghost"
-                className="mt-2 w-full text-destructive hover:text-destructive"
-                disabled={remove.isPending}
-                onClick={() => remove.mutate(editing.id)}
-              >
-                {m.setup_tags_delete()}
-              </Button>
-            )}
-          </div>
-        </DrawerContent>
-      </Drawer>
+        {editor && (
+          <TagForm
+            key={editing?.id ?? 'new'}
+            defaults={editing ?? { name: '', color: COLORS[13] }}
+            editing={editing !== null}
+            pending={save.isPending}
+            error={save.error?.message}
+            onSubmit={(values) => save.mutate(values)}
+          />
+        )}
+        {editing && (
+          <Button
+            variant="ghost"
+            className="mt-2 w-full text-destructive hover:text-destructive"
+            disabled={remove.isPending}
+            onClick={() => remove.mutate(editing.id)}
+          >
+            {m.setup_tags_delete()}
+          </Button>
+        )}
+      </EditorDrawer>
     </div>
   )
 }

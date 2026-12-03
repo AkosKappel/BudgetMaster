@@ -4,19 +4,11 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { BackLink } from '@/components/back-link'
 import { MoveButtons, swapped } from '@/components/move-buttons'
+import { EditorDrawer, SettingsHeader } from '@/components/settings-page'
 import { Button } from '@/components/ui/button'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer'
 import {
   WALLET_TYPES,
   WalletForm,
@@ -97,21 +89,12 @@ function Wallets() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink to="/more">{m.setup_back_more()}</BackLink>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {m.setup_wallets_title()}
-        </h1>
-        {data.canWrite && (
-          <Button onClick={() => openEditor({ mode: 'create' })}>
-            <Plus />
-            {m.setup_wallets_new()}
-          </Button>
-        )}
-      </div>
-      <p className="max-w-prose text-muted-foreground">
-        {m.setup_wallets_intro()}
-      </p>
+      <SettingsHeader
+        title={m.setup_wallets_title()}
+        newLabel={m.setup_wallets_new()}
+        onNew={data.canWrite ? () => openEditor({ mode: 'create' }) : undefined}
+        intro={m.setup_wallets_intro()}
+      />
 
       {active.length > 0 && (
         <ul className="divide-y rounded-lg border bg-card">
@@ -176,59 +159,49 @@ function Wallets() {
         </details>
       )}
 
-      <Drawer
+      <EditorDrawer
         open={editor !== null}
-        onOpenChange={(open) => !open && openEditor(null)}
+        onClose={() => openEditor(null)}
+        title={editing ? m.setup_wallets_edit() : m.setup_wallets_new()}
+        description={
+          editing
+            ? WALLET_TYPES[editing.type].label()
+            : m.setup_wallets_new_description()
+        }
       >
-        <DrawerContent>
-          <div className="mx-auto max-h-[85dvh] w-full max-w-md overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-            <DrawerHeader className="px-0 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
-              <DrawerTitle>
-                {editing ? m.setup_wallets_edit() : m.setup_wallets_new()}
-              </DrawerTitle>
-              <DrawerDescription>
-                {editing
-                  ? WALLET_TYPES[editing.type].label()
-                  : m.setup_wallets_new_description()}
-              </DrawerDescription>
-            </DrawerHeader>
-            {editor && (
-              <WalletForm
-                key={editing?.id ?? 'new'}
-                defaults={
-                  editing
-                    ? { ...editing, currency: toCurrency(editing.currency) }
-                    : {
-                        name: '',
-                        type: 'checking',
-                        currency: toCurrency(data.baseCurrency),
-                        initialBalance: 0,
-                        icon: WALLET_TYPES.checking.icon,
-                        color: COLORS[15],
-                      }
-                }
-                editing={editing !== null}
-                currencyLocked={editing?.used ?? false}
-                pending={save.isPending}
-                error={save.error?.message}
-                onSubmit={(values) => save.mutate(values)}
-              />
-            )}
-            {editing && (
-              <Button
-                variant="ghost"
-                className="mt-2 w-full text-destructive hover:text-destructive"
-                disabled={archive.isPending}
-                onClick={() =>
-                  archive.mutate({ id: editing.id, archived: true })
-                }
-              >
-                {m.setup_archive()}
-              </Button>
-            )}
-          </div>
-        </DrawerContent>
-      </Drawer>
+        {editor && (
+          <WalletForm
+            key={editing?.id ?? 'new'}
+            defaults={
+              editing
+                ? { ...editing, currency: toCurrency(editing.currency) }
+                : {
+                    name: '',
+                    type: 'checking',
+                    currency: toCurrency(data.baseCurrency),
+                    initialBalance: 0,
+                    icon: WALLET_TYPES.checking.icon,
+                    color: COLORS[15],
+                  }
+            }
+            editing={editing !== null}
+            currencyLocked={editing?.used ?? false}
+            pending={save.isPending}
+            error={save.error?.message}
+            onSubmit={(values) => save.mutate(values)}
+          />
+        )}
+        {editing && (
+          <Button
+            variant="ghost"
+            className="mt-2 w-full text-destructive hover:text-destructive"
+            disabled={archive.isPending}
+            onClick={() => archive.mutate({ id: editing.id, archived: true })}
+          >
+            {m.setup_archive()}
+          </Button>
+        )}
+      </EditorDrawer>
     </div>
   )
 }

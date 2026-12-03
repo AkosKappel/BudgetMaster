@@ -4,20 +4,13 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { Plus, Repeat, Sparkles } from 'lucide-react'
+import { Repeat, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { BackLink } from '@/components/back-link'
 import { EmptyState } from '@/components/empty-state'
 import { RecurringForm, type RuleValues } from '@/components/recurring-form'
+import { EditorDrawer, SettingsHeader } from '@/components/settings-page'
 import { Button } from '@/components/ui/button'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer'
 import { formatShortDate } from '@/lib/format-date'
 import { iconFor } from '@/lib/icons'
 import { formatMoney, formatSignedMoney, formatTypedAmount } from '@/lib/money'
@@ -113,21 +106,12 @@ function Recurring() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink to="/more">{m.setup_back_more()}</BackLink>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {m.setup_recurring_title()}
-        </h1>
-        {data.canWrite && (
-          <Button onClick={() => setEditor({ mode: 'create' })}>
-            <Plus />
-            {m.setup_recurring_new_short()}
-          </Button>
-        )}
-      </div>
-      <p className="max-w-prose text-muted-foreground">
-        {m.setup_recurring_intro()}
-      </p>
+      <SettingsHeader
+        title={m.setup_recurring_title()}
+        newLabel={m.setup_recurring_new_short()}
+        onNew={data.canWrite ? () => setEditor({ mode: 'create' }) : undefined}
+        intro={m.setup_recurring_intro()}
+      />
 
       {data.yearlyExpenses > 0 && (
         <p className="text-sm">
@@ -280,67 +264,57 @@ function Recurring() {
         </section>
       )}
 
-      <Drawer
+      <EditorDrawer
         open={editor !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            save.reset()
-            setEditor(null)
-          }
+        onClose={() => {
+          save.reset()
+          setEditor(null)
         }}
+        title={editing ? m.setup_recurring_edit() : m.setup_recurring_new()}
+        description={
+          editing
+            ? m.setup_recurring_edit_description()
+            : m.setup_recurring_new_description()
+        }
       >
-        <DrawerContent>
-          <div className="mx-auto max-h-[85dvh] w-full max-w-md overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-            <DrawerHeader className="px-0 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
-              <DrawerTitle>
-                {editing ? m.setup_recurring_edit() : m.setup_recurring_new()}
-              </DrawerTitle>
-              <DrawerDescription>
-                {editing
-                  ? m.setup_recurring_edit_description()
-                  : m.setup_recurring_new_description()}
-              </DrawerDescription>
-            </DrawerHeader>
-            {editor && (
-              <RecurringForm
-                key={editing?.id ?? draft?.payee ?? 'new'}
-                spaceId={space.id}
-                rule={editing ?? undefined}
-                draft={draft}
-                today={today}
-                pending={save.isPending}
-                error={save.error?.message}
-                onSubmit={(values) => save.mutate(values)}
-              />
+        {editor && (
+          <RecurringForm
+            key={editing?.id ?? draft?.payee ?? 'new'}
+            spaceId={space.id}
+            rule={editing ?? undefined}
+            draft={draft}
+            today={today}
+            pending={save.isPending}
+            error={save.error?.message}
+            onSubmit={(values) => save.mutate(values)}
+          />
+        )}
+        {editing && (
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {editing.nextDate && (
+              <Button
+                variant="outline"
+                disabled={pause.isPending}
+                onClick={() =>
+                  pause.mutate({ id: editing.id, paused: !editing.paused })
+                }
+              >
+                {editing.paused
+                  ? m.setup_recurring_resume()
+                  : m.setup_recurring_pause()}
+              </Button>
             )}
-            {editing && (
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                {editing.nextDate && (
-                  <Button
-                    variant="outline"
-                    disabled={pause.isPending}
-                    onClick={() =>
-                      pause.mutate({ id: editing.id, paused: !editing.paused })
-                    }
-                  >
-                    {editing.paused
-                      ? m.setup_recurring_resume()
-                      : m.setup_recurring_pause()}
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  className="text-destructive hover:text-destructive"
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate(editing.id)}
-                >
-                  {m.setup_delete()}
-                </Button>
-              </div>
-            )}
+            <Button
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate(editing.id)}
+            >
+              {m.setup_delete()}
+            </Button>
           </div>
-        </DrawerContent>
-      </Drawer>
+        )}
+      </EditorDrawer>
     </div>
   )
 }

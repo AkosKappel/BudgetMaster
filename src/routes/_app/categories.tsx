@@ -4,20 +4,12 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { BackLink } from '@/components/back-link'
 import { CategoryForm, type CategoryValues } from '@/components/category-form'
 import { MoveButtons, swapped } from '@/components/move-buttons'
+import { EditorDrawer, SettingsHeader } from '@/components/settings-page'
 import { Button } from '@/components/ui/button'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer'
 import { Label } from '@/components/ui/label'
 import { COLORS, iconFor } from '@/lib/icons'
 import { categoriesQuery, useActiveSpace } from '@/lib/queries'
@@ -151,18 +143,11 @@ function Categories() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink to="/more">{m.setup_back_more()}</BackLink>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {m.setup_categories_title()}
-        </h1>
-        {data.canWrite && (
-          <Button onClick={() => openEditor({ mode: 'create' })}>
-            <Plus />
-            {m.setup_categories_new()}
-          </Button>
-        )}
-      </div>
+      <SettingsHeader
+        title={m.setup_categories_title()}
+        newLabel={m.setup_categories_new()}
+        onNew={data.canWrite ? () => openEditor({ mode: 'create' }) : undefined}
+      />
 
       {(['expense', 'income'] as const).map((type) => (
         <section
@@ -241,78 +226,65 @@ function Categories() {
         </details>
       )}
 
-      <Drawer
+      <EditorDrawer
         open={editor !== null}
-        onOpenChange={(open) => !open && openEditor(null)}
+        onClose={() => openEditor(null)}
+        title={editing ? m.setup_categories_edit() : m.setup_categories_new()}
+        description={
+          editing
+            ? editing.type === 'expense'
+              ? m.setup_categories_expense_category()
+              : m.setup_categories_income_category()
+            : m.setup_categories_new_description()
+        }
       >
-        <DrawerContent>
-          <div className="mx-auto max-h-[85dvh] w-full max-w-md overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-            <DrawerHeader className="px-0 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
-              <DrawerTitle>
-                {editing ? m.setup_categories_edit() : m.setup_categories_new()}
-              </DrawerTitle>
-              <DrawerDescription>
-                {editing
-                  ? editing.type === 'expense'
-                    ? m.setup_categories_expense_category()
-                    : m.setup_categories_income_category()
-                  : m.setup_categories_new_description()}
-              </DrawerDescription>
-            </DrawerHeader>
-            {editor && (
-              <CategoryForm
-                key={editing?.id ?? 'new'}
-                defaults={
-                  editing ?? {
-                    name: '',
-                    type: 'expense',
-                    icon: 'shopping-bag',
-                    color: COLORS[0],
-                    parentId: null,
-                  }
-                }
-                editing={editing !== null}
-                parents={active.filter(
-                  (c) => !c.parentId && c.id !== editing?.id,
-                )}
-                hasChildren={
-                  editing !== null &&
-                  active.some((c) => c.parentId === editing.id)
-                }
-                pending={save.isPending}
-                error={save.error?.message}
-                onSubmit={(values) => save.mutate(values)}
-              />
+        {editor && (
+          <CategoryForm
+            key={editing?.id ?? 'new'}
+            defaults={
+              editing ?? {
+                name: '',
+                type: 'expense',
+                icon: 'shopping-bag',
+                color: COLORS[0],
+                parentId: null,
+              }
+            }
+            editing={editing !== null}
+            parents={active.filter((c) => !c.parentId && c.id !== editing?.id)}
+            hasChildren={
+              editing !== null && active.some((c) => c.parentId === editing.id)
+            }
+            pending={save.isPending}
+            error={save.error?.message}
+            onSubmit={(values) => save.mutate(values)}
+          />
+        )}
+        {editing && (
+          <Button
+            variant="ghost"
+            className="mt-2 w-full text-destructive hover:text-destructive"
+            disabled={archive.isPending}
+            onClick={() => archive.mutate({ id: editing.id, archived: true })}
+          >
+            {active.some((c) => c.parentId === editing.id)
+              ? m.setup_categories_archive_with_children()
+              : m.setup_archive()}
+          </Button>
+        )}
+        {editing && !active.some((c) => c.parentId === editing.id) && (
+          <MergeOrDelete
+            key={editing.id}
+            category={editing}
+            others={active.filter(
+              (c) => c.type === editing.type && c.id !== editing.id,
             )}
-            {editing && (
-              <Button
-                variant="ghost"
-                className="mt-2 w-full text-destructive hover:text-destructive"
-                disabled={archive.isPending}
-                onClick={() =>
-                  archive.mutate({ id: editing.id, archived: true })
-                }
-              >
-                {active.some((c) => c.parentId === editing.id)
-                  ? m.setup_categories_archive_with_children()
-                  : m.setup_archive()}
-              </Button>
-            )}
-            {editing && !active.some((c) => c.parentId === editing.id) && (
-              <MergeOrDelete
-                key={editing.id}
-                category={editing}
-                others={active.filter(
-                  (c) => c.type === editing.type && c.id !== editing.id,
-                )}
-                pending={merge.isPending || remove.isPending}
-                onMerge={(intoId) => merge.mutate({ id: editing.id, intoId })}
-                onDelete={() => remove.mutate(editing.id)}
-              />
-            )}
-          </div>
-        </DrawerContent>
-      </Drawer>
+            pending={merge.isPending || remove.isPending}
+            onMerge={(intoId) => merge.mutate({ id: editing.id, intoId })}
+            onDelete={() => remove.mutate(editing.id)}
+          />
+        )}
+      </EditorDrawer>
     </div>
   )
 }
