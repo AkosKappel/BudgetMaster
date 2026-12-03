@@ -124,10 +124,15 @@ export function useSaveTransaction(spaceId: string) {
     onMutate: async ({ optimistic }) => {
       haptic('confirm')
       await queryClient.cancelQueries({ queryKey: spaceKey })
-      const previous = {
-        list: queryClient.getQueryData(transactionsQuery(spaceId).queryKey),
-        overview: queryClient.getQueryData(overviewQuery(spaceId).queryKey),
-      }
+      // Every list patchCaches touches, filtered ones included, plus the overview.
+      const previous = [
+        ...queryClient.getQueriesData({
+          queryKey: transactionsQuery(spaceId).queryKey.slice(0, 3),
+        }),
+        ...queryClient.getQueriesData({
+          queryKey: overviewQuery(spaceId).queryKey,
+        }),
+      ]
       patchCaches(
         queryClient,
         spaceId,
@@ -138,14 +143,8 @@ export function useSaveTransaction(spaceId: string) {
       return previous
     },
     onError: (error, _variables, previous) => {
-      queryClient.setQueryData(
-        transactionsQuery(spaceId).queryKey,
-        previous?.list,
-      )
-      queryClient.setQueryData(
-        overviewQuery(spaceId).queryKey,
-        previous?.overview,
-      )
+      for (const [key, data] of previous ?? [])
+        queryClient.setQueryData(key, data)
       toast.error(error.message || m.shell_save_failed())
     },
     onSuccess: (_result, { mode, optimistic }) => {

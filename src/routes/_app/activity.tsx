@@ -73,7 +73,8 @@ function Activity() {
     )
   const today = currentDay()
   const sentinel = useRef<HTMLDivElement>(null)
-  const { openEdit, openNew } = useQuickAdd()
+  const openEdit = useQuickAdd((s) => s.openEdit)
+  const openNew = useQuickAdd((s) => s.openNew)
   const canWrite = useCanWrite()
   const deleteWithUndo = useDeleteWithUndo(space.id)
 

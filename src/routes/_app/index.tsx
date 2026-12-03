@@ -56,7 +56,8 @@ function Home() {
   const search = Route.useSearch()
   const month = search.month ?? 0
   const { data } = useSuspenseQuery(overviewQuery(space.id))
-  const { openEdit, openNew } = useQuickAdd()
+  const openEdit = useQuickAdd((s) => s.openEdit)
+  const openNew = useQuickAdd((s) => s.openNew)
   const canWrite = useCanWrite()
   const navigate = useNavigate()
 

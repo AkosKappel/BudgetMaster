@@ -15,8 +15,14 @@ const getChannel = () => {
   return channel
 }
 
+// When this tab last saved something: the server's live event for that change arrives a
+// moment later and needs no second refetch.
+let lastLocalChange = 0
+const OWN_ECHO_MS = 3000
+
 // Tells other open tabs that data changed, so they refetch instead of showing stale numbers.
 export function notifyOtherTabs() {
+  lastLocalChange = Date.now()
   getChannel().postMessage('changed')
 }
 
@@ -30,7 +36,6 @@ export function CrossTabSync() {
     getChannel().addEventListener('message', refetch)
     const unsubscribe = queryClient.getMutationCache().subscribe((event) => {
       if (event.type === 'updated' && event.action.type === 'success') {
-        lastLocalChange = Date.now()
         notifyOtherTabs()
       }
     })
@@ -42,11 +47,6 @@ export function CrossTabSync() {
 
   return null
 }
-
-// When this tab last saved something: the server's live event for that change arrives a
-// moment later and needs no second refetch.
-let lastLocalChange = 0
-const OWN_ECHO_MS = 3000
 
 // Live updates from other devices and members (R-01): the server sends the id of a space
 // that changed, and its queries refetch. EventSource reconnects by itself.
