@@ -162,6 +162,13 @@
       "when": 1796307772235,
       "tag": "0022_huf_has_no_minor_unit",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796316528011,
+      "tag": "0023_lookup_indexes",
+      "breakpoints": true
     }
   ]
 }

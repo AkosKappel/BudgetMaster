@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getCookie, setCookie } from '@tanstack/react-start/server'
-import { asc, count, eq, sql } from 'drizzle-orm'
+import { asc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db } from '@/db'
@@ -15,11 +15,6 @@ export const spaceInput = z.object({ spaceId: z.uuid() })
 export const getSpaces = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    const members = db
-      .select({ spaceId: spaceMember.spaceId, total: count().as('total') })
-      .from(spaceMember)
-      .groupBy(spaceMember.spaceId)
-      .as('members')
     const spaces = await db
       .select({
         id: space.id,
@@ -28,11 +23,10 @@ export const getSpaces = createServerFn({ method: 'GET' })
         baseCurrency: space.baseCurrency,
         budgetMonthStartDay: space.budgetMonthStartDay,
         role: spaceMember.role,
-        memberCount: members.total,
+        memberCount: db.$count(spaceMember, eq(spaceMember.spaceId, space.id)),
       })
       .from(spaceMember)
       .innerJoin(space, eq(space.id, spaceMember.spaceId))
-      .innerJoin(members, eq(members.spaceId, space.id))
       .where(eq(spaceMember.userId, context.user.id))
       // Personal space first, then by name.
       .orderBy(sql`${space.personalOwnerId} is null`, asc(space.name))

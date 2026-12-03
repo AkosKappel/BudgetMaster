@@ -310,6 +310,8 @@ export const transaction = pgTable(
     index().on(t.toWalletId),
     index().on(t.categoryId),
     index().on(t.importId),
+    // Editing a rule reads its last booked date; deleting one nulls this column.
+    index().on(t.recurringRuleId),
   ],
 )
 
@@ -331,6 +333,8 @@ export const transactionTag = pgTable(
       foreignColumns: [tag.id, tag.spaceId],
     }).onDelete('cascade'),
     index().on(t.tagId),
+    // Tag use counts per space.
+    index().on(t.spaceId, t.tagId),
   ],
 )
 
@@ -435,7 +439,11 @@ export const activityEvent = pgTable(
     details: jsonb().$type<ActivityDetails>().notNull(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index().on(t.spaceId, t.createdAt.desc().nullsFirst())],
+  (t) => [
+    index().on(t.spaceId, t.createdAt.desc().nullsFirst()),
+    // Undo and the "undoable" check look up a transaction's changes.
+    index().on(t.transactionId),
+  ],
 )
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
