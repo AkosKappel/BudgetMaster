@@ -21,7 +21,12 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatShortDate } from '@/lib/format-date'
-import { currencyDigits, formatMoney, parseAmount } from '@/lib/money'
+import {
+  currencyDigits,
+  formatMoney,
+  parseAmount,
+  toInputAmount,
+} from '@/lib/money'
 import { goalsQuery, useActiveSpace, walletsQuery } from '@/lib/queries'
 import { m } from '@/paraglide/messages.js'
 import { deleteGoal, type Goal, type GoalInput, saveGoal } from '@/server/goals'
@@ -245,7 +250,7 @@ function GoalForm({
   )
   const currency = wallets.find((w) => w.id === walletId)?.currency ?? 'EUR'
   const [amount, setAmount] = useState(
-    goal ? String(goal.targetAmount / 10 ** currencyDigits(currency)) : '',
+    goal ? toInputAmount(goal.targetAmount, currency) : '',
   )
   const [targetDate, setTargetDate] = useState(goal?.targetDate ?? '')
   const [localError, setLocalError] = useState<string | null>(null)

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CURRENCIES, type Currency } from '@/lib/currencies'
-import { currencyDigits, parseAmount } from '@/lib/money'
+import { currencyDigits, parseAmount, toInputAmount } from '@/lib/money'
 import { m } from '@/paraglide/messages.js'
 import type { WalletInput } from '@/server/wallets'
 
@@ -44,7 +44,7 @@ function parseBalance(text: string, currency: string) {
 }
 
 const formatBalance = (minor: number, currency: string) =>
-  minor === 0 ? '' : String(minor / 10 ** currencyDigits(currency))
+  minor === 0 ? '' : toInputAmount(minor, currency)
 
 export function WalletForm({
   defaults,

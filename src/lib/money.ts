@@ -25,6 +25,12 @@ export function formatMoney(
 
 const formatters = new Map<string, Intl.NumberFormat>()
 
+// A stored amount as the text a form field starts with: "12.50", "1500" for forint.
+export const toInputAmount = (minor: number, currency: string) => {
+  const digits = currencyDigits(currency)
+  return (minor / 10 ** digits).toFixed(digits)
+}
+
 // Chart axes and labels: "€1.2K".
 export const formatCompactMoney = (minor: number, currency: string) =>
   formatMoney(minor, currency, undefined, {

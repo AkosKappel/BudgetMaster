@@ -16,7 +16,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { iconFor } from '@/lib/icons'
-import { currencyDigits, formatMoney, parseAmount } from '@/lib/money'
+import {
+  currencyDigits,
+  formatMoney,
+  parseAmount,
+  toInputAmount,
+} from '@/lib/money'
 import { useDeleteWithUndo, useSaveTransaction } from '@/lib/mutations'
 import { formOptionsQuery, payeesQuery, useActiveSpace } from '@/lib/queries'
 import { parseQuickEntry, type QuickEntry } from '@/lib/quick-entry'
@@ -129,11 +134,6 @@ const errorText = (errors: unknown[]) =>
 function FieldError({ errors }: { errors: unknown[] }) {
   const message = errorText(errors)
   return message ? <p className="text-sm text-destructive">{message}</p> : null
-}
-
-const toInputAmount = (minor: number, currency: string) => {
-  const digits = currencyDigits(currency)
-  return (minor / 10 ** digits).toFixed(digits)
 }
 
 interface Props {
@@ -1092,7 +1092,7 @@ function SplitEditor({
               {
                 categoryId: '',
                 // The next part starts with what is still unassigned.
-                amount: left > 0 ? (left / 10 ** digits).toFixed(digits) : '',
+                amount: left > 0 ? toInputAmount(left, currency) : '',
               },
             ])
           }

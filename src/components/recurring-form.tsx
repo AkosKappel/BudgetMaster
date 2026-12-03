@@ -6,7 +6,7 @@ import { categoryOrder } from '@/components/transaction-form'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { currencyDigits, parseAmount } from '@/lib/money'
+import { currencyDigits, parseAmount, toInputAmount } from '@/lib/money'
 import { formOptionsQuery } from '@/lib/queries'
 import { describeSchedule } from '@/lib/recurrence'
 import { m } from '@/paraglide/messages.js'
@@ -25,9 +25,6 @@ const UNITS: Record<Frequency, (inputs: { count: number }) => string> = {
   monthly: m.setup_recurring_unit_month,
   yearly: m.setup_recurring_unit_year,
 }
-
-const minorToText = (minor: number, currency: string) =>
-  String(minor / 10 ** currencyDigits(currency))
 
 export function RecurringForm({
   spaceId,
@@ -60,7 +57,7 @@ export function RecurringForm({
   const wallet = options.wallets.find((w) => w.id === walletId)
   const currency = wallet?.currency ?? 'EUR'
   const [amount, setAmount] = useState(
-    initial?.amount ? minorToText(initial.amount, currency) : '',
+    initial?.amount ? toInputAmount(initial.amount, currency) : '',
   )
   const [payee, setPayee] = useState(initial?.payee ?? '')
   const [note, setNote] = useState(initial?.note ?? '')

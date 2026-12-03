@@ -26,7 +26,12 @@ import {
 import { Label } from '@/components/ui/label'
 import { formatShortDate } from '@/lib/format-date'
 import { iconFor } from '@/lib/icons'
-import { currencyDigits, formatMoney, parseAmount } from '@/lib/money'
+import {
+  currencyDigits,
+  formatMoney,
+  parseAmount,
+  toInputAmount,
+} from '@/lib/money'
 import { budgetReportQuery, useActiveSpace } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
@@ -450,7 +455,7 @@ function BudgetSheet({
                 autoComplete="off"
                 defaultValue={
                   isEdit && editing.amount
-                    ? (editing.amount / 10 ** digits).toFixed(digits)
+                    ? toInputAmount(editing.amount, report.currency)
                     : ''
                 }
                 placeholder="0.00"

@@ -6,6 +6,7 @@ import {
   formatSignedMoney,
   formatTypedAmount,
   parseAmount,
+  toInputAmount,
 } from './money.ts'
 
 test('formatMoney converts minor units by the currency exponent', () => {
@@ -68,4 +69,10 @@ test('formatTypedAmount signs income and expenses, never transfers', () => {
   assert.equal(formatTypedAmount('income', 1200, 'EUR'), '+€12.00')
   assert.equal(formatTypedAmount('expense', 320, 'EUR'), '−€3.20')
   assert.equal(formatTypedAmount('transfer', 5000, 'EUR'), '€50.00')
+})
+
+test('toInputAmount keeps the currency decimals', () => {
+  assert.equal(toInputAmount(1250, 'EUR'), '12.50')
+  assert.equal(toInputAmount(-300, 'EUR'), '-3.00')
+  assert.equal(toInputAmount(1500, 'HUF'), '1500')
 })
