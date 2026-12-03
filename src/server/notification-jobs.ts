@@ -32,7 +32,9 @@ import { formatMoney } from '@/lib/money'
 import { addDays } from '@/lib/recurrence'
 import { m } from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
+import { sumConverted } from '@/server/convert'
 import { ensureExchangeRates } from '@/server/exchange-rates'
+import { createDueTransactions } from '@/server/recurring-due'
 
 // Server-only. Runs every half hour from the server entry (src/server.ts). Each user gets a
 // reminder at most once a day and a digest once a week; `remindedOn` and `digestOn` record
@@ -47,6 +49,7 @@ export async function runNotificationJobs(now = new Date()) {
   running = true
   try {
     const today = now.toISOString().slice(0, 10)
+    await bookDueRecurring(today)
     await sendDueReminders(today)
     if (now.getUTCDay() === 1) await sendWeeklyDigests(today)
   } catch (error) {
@@ -60,6 +63,18 @@ export async function runNotificationJobs(now = new Date()) {
   } finally {
     running = false
   }
+}
+
+// Recurring payments are booked when a space is opened, so a rule of someone who has not
+// opened the app lately still points at a past date and would never match "tomorrow".
+async function bookDueRecurring(today: string) {
+  const spaces = await db
+    .selectDistinct({ spaceId: recurringRule.spaceId })
+    .from(recurringRule)
+    .where(
+      and(eq(recurringRule.paused, false), lte(recurringRule.nextDate, today)),
+    )
+  for (const { spaceId } of spaces) await createDueTransactions(spaceId, today)
 }
 
 const localeOf = (value: string): Locale => (isLocale(value) ? value : 'en')
@@ -213,10 +228,12 @@ async function sendWeeklyDigests(today: string) {
       .orderBy(asc(space.createdAt))
     const lines: string[] = []
     for (const s of spaces) {
-      const inBase =
-        sql<number>`coalesce(sum(convert_minor(${transaction.amount}, ${wallet.currency}, ${s.currency}, ${transaction.date})), 0)`.mapWith(
-          Number,
-        )
+      const inBase = sumConverted(
+        transaction.amount,
+        wallet.currency,
+        s.currency,
+        transaction.date,
+      )
       const byCategory = await db
         .select({ name: category.name, total: inBase })
         .from(transaction)
@@ -253,10 +270,12 @@ async function sendWeeklyDigests(today: string) {
       const [upcoming] = await db
         .select({
           count: sql<number>`count(*)`.mapWith(Number),
-          total:
-            sql<number>`coalesce(sum(convert_minor(${recurringRule.amount}, ${wallet.currency}, ${s.currency}, ${recurringRule.nextDate})), 0)`.mapWith(
-              Number,
-            ),
+          total: sumConverted(
+            recurringRule.amount,
+            wallet.currency,
+            s.currency,
+            recurringRule.nextDate,
+          ),
         })
         .from(recurringRule)
         .innerJoin(wallet, eq(wallet.id, recurringRule.walletId))
