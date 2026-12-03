@@ -6,8 +6,13 @@ import {
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { IconBadge } from '@/components/icon-badge'
 import { MoveButtons, swapped } from '@/components/move-buttons'
-import { EditorDrawer, SettingsHeader } from '@/components/settings-page'
+import {
+  EditorDrawer,
+  SelectableRow,
+  SettingsHeader,
+} from '@/components/settings-page'
 import { Button } from '@/components/ui/button'
 import {
   WALLET_TYPES,
@@ -18,7 +23,6 @@ import { toCurrency } from '@/lib/currencies'
 import { COLORS, iconFor } from '@/lib/icons'
 import { formatMoney } from '@/lib/money'
 import { useActiveSpace, walletsQuery } from '@/lib/queries'
-import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import {
   type ManagedWallet,
@@ -215,18 +219,9 @@ function WalletRow({
   onSelect?: () => void
   children?: React.ReactNode
 }) {
-  const Icon = iconFor(wallet.icon)
-  const content = (
-    <>
-      <span
-        className="flex size-9 shrink-0 items-center justify-center rounded-full"
-        style={{
-          color: wallet.color,
-          backgroundColor: `color-mix(in oklab, ${wallet.color} 14%, transparent)`,
-        }}
-      >
-        <Icon className="size-4" strokeWidth={1.75} />
-      </span>
+  return (
+    <SelectableRow onSelect={onSelect} trailing={children}>
+      <IconBadge icon={iconFor(wallet.icon)} color={wallet.color} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">{wallet.name}</span>
         <span className="text-sm text-muted-foreground">
@@ -236,26 +231,6 @@ function WalletRow({
       <span className="font-medium tabular-nums">
         {formatMoney(wallet.balance, wallet.currency)}
       </span>
-    </>
-  )
-  const rowClass = 'flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left'
-  return (
-    <li className="flex items-center">
-      {onSelect ? (
-        <button
-          type="button"
-          onClick={onSelect}
-          className={cn(
-            rowClass,
-            'outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-          )}
-        >
-          {content}
-        </button>
-      ) : (
-        <div className={rowClass}>{content}</div>
-      )}
-      {children && <div className="pr-4">{children}</div>}
-    </li>
+    </SelectableRow>
   )
 }

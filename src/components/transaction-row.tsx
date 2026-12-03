@@ -2,6 +2,7 @@ import { ArrowLeftRight, Paperclip, Repeat, Split, Trash2 } from 'lucide-react'
 import { animate, motion, type PanInfo, useMotionValue } from 'motion/react'
 import { useRef } from 'react'
 
+import { IconBadge } from '@/components/icon-badge'
 import { iconFor } from '@/lib/icons'
 import { formatMoney, formatTypedAmount } from '@/lib/money'
 import { listItemTransition, snappySpring } from '@/lib/motion'
@@ -68,15 +69,7 @@ export function TransactionRow({
 
   const content = (
     <>
-      <span
-        className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full"
-        style={{
-          color,
-          backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)`,
-        }}
-      >
-        <Icon className="size-5" strokeWidth={1.75} />
-      </span>
+      <IconBadge icon={Icon} color={color} large className="mt-0.5" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-1.5 font-medium">
           <span className="truncate">{title}</span>

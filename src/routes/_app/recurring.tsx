@@ -8,8 +8,13 @@ import { Repeat, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/empty-state'
+import { IconBadge } from '@/components/icon-badge'
 import { RecurringForm, type RuleValues } from '@/components/recurring-form'
-import { EditorDrawer, SettingsHeader } from '@/components/settings-page'
+import {
+  EditorDrawer,
+  SelectableRow,
+  SettingsHeader,
+} from '@/components/settings-page'
 import { Button } from '@/components/ui/button'
 import { formatShortDate } from '@/lib/format-date'
 import { iconFor } from '@/lib/icons'
@@ -17,7 +22,6 @@ import { formatMoney, formatSignedMoney, formatTypedAmount } from '@/lib/money'
 import { formOptionsQuery, recurringQuery, useActiveSpace } from '@/lib/queries'
 import { describeSchedule } from '@/lib/recurrence'
 import { currentDay } from '@/lib/today'
-import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import {
   deleteRecurringRule,
@@ -151,15 +155,7 @@ function Recurring() {
                 : m.setup_recurring_status_ended()
             const content = (
               <>
-                <span
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full"
-                  style={{
-                    color,
-                    backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)`,
-                  }}
-                >
-                  <Icon className="size-4" strokeWidth={1.75} />
-                </span>
+                <IconBadge icon={Icon} color={color} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium">{label(rule)}</span>
                   <span className="truncate text-sm text-muted-foreground">
@@ -172,25 +168,17 @@ function Recurring() {
               </>
             )
             // Paused and ended rules say so in the text; dimming them failed contrast.
-            const rowClass =
-              'flex w-full items-center gap-3 px-4 py-3 text-left'
             return (
-              <li key={rule.id}>
-                {data.canWrite ? (
-                  <button
-                    type="button"
-                    className={cn(
-                      rowClass,
-                      'outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                    )}
-                    onClick={() => setEditor({ mode: 'edit', rule })}
-                  >
-                    {content}
-                  </button>
-                ) : (
-                  <div className={rowClass}>{content}</div>
-                )}
-              </li>
+              <SelectableRow
+                key={rule.id}
+                onSelect={
+                  data.canWrite
+                    ? () => setEditor({ mode: 'edit', rule })
+                    : undefined
+                }
+              >
+                {content}
+              </SelectableRow>
             )
           })}
         </ul>

@@ -7,8 +7,13 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { CategoryForm, type CategoryValues } from '@/components/category-form'
+import { IconBadge } from '@/components/icon-badge'
 import { MoveButtons, swapped } from '@/components/move-buttons'
-import { EditorDrawer, SettingsHeader } from '@/components/settings-page'
+import {
+  EditorDrawer,
+  SelectableRow,
+  SettingsHeader,
+} from '@/components/settings-page'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { COLORS, iconFor } from '@/lib/icons'
@@ -300,43 +305,15 @@ function CategoryRow({
   onSelect?: () => void
   children?: React.ReactNode
 }) {
-  const Icon = iconFor(category.icon)
-  const content = (
-    <>
-      <span
-        className="flex size-9 shrink-0 items-center justify-center rounded-full"
-        style={{
-          color: category.color,
-          backgroundColor: `color-mix(in oklab, ${category.color} 14%, transparent)`,
-        }}
-      >
-        <Icon className="size-4" strokeWidth={1.75} />
-      </span>
-      <span className="min-w-0 flex-1 truncate">{category.name}</span>
-    </>
-  )
-  const rowClass = cn(
-    'flex w-full min-w-0 items-center gap-3 px-4 py-2.5 text-left',
-    nested && 'pl-10',
-  )
   return (
-    <li className="flex items-center">
-      {onSelect ? (
-        <button
-          type="button"
-          onClick={onSelect}
-          className={cn(
-            rowClass,
-            'outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-          )}
-        >
-          {content}
-        </button>
-      ) : (
-        <div className={rowClass}>{content}</div>
-      )}
-      {children && <div className="pr-4">{children}</div>}
-    </li>
+    <SelectableRow
+      onSelect={onSelect}
+      className={cn('py-2.5', nested && 'pl-10')}
+      trailing={children}
+    >
+      <IconBadge icon={iconFor(category.icon)} color={category.color} />
+      <span className="min-w-0 flex-1 truncate">{category.name}</span>
+    </SelectableRow>
   )
 }
 
