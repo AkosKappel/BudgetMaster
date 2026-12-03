@@ -13,7 +13,7 @@ import {
   ChartTooltip,
 } from '@/components/ui/chart'
 import { formatShortDate } from '@/lib/format-date'
-import { formatMoney } from '@/lib/money'
+import { formatCompactMoney, formatMoney } from '@/lib/money'
 import { m } from '@/paraglide/messages.js'
 import type { BudgetReport } from '@/server/budgets'
 
@@ -38,11 +38,7 @@ export function SpendingPaceChart({
   isCurrent,
 }: Props) {
   const money = (minor: number) => formatMoney(minor, currency)
-  const compact = (minor: number) =>
-    formatMoney(minor, currency, undefined, {
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    })
+  const compact = (minor: number) => formatCompactMoney(minor, currency)
   const lastIndex = pace.findLastIndex((p) => p.current !== null)
   const latest = pace[lastIndex]
   const labels = {

@@ -7,15 +7,30 @@ export function formatMoney(
   locale: string = formatLocale(),
   options: Intl.NumberFormatOptions = {},
 ) {
-  const format = new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency,
-    // Hungarian formats would spell out "EUR"; people write "€" there too.
-    currencyDisplay: locale.startsWith('hu') ? 'narrowSymbol' : 'symbol',
-    ...options,
-  })
+  // Building a formatter costs far more than using one, and every row and chart tick calls this.
+  const key = `${locale}|${currency}|${JSON.stringify(options)}`
+  let format = formatters.get(key)
+  if (!format) {
+    format = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      // Hungarian formats would spell out "EUR"; people write "€" there too.
+      currencyDisplay: locale.startsWith('hu') ? 'narrowSymbol' : 'symbol',
+      ...options,
+    })
+    formatters.set(key, format)
+  }
   return format.format(minor / 10 ** currencyDigits(currency))
 }
+
+const formatters = new Map<string, Intl.NumberFormat>()
+
+// Chart axes and labels: "€1.2K".
+export const formatCompactMoney = (minor: number, currency: string) =>
+  formatMoney(minor, currency, undefined, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  })
 
 // Fixed rather than read from Intl, whose answer for HUF differs between engines. Must match
 // `convert_minor` in the database (drizzle/0022_huf_has_no_minor_unit.sql).

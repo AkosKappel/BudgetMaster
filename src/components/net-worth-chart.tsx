@@ -6,7 +6,7 @@ import {
   ChartTooltip,
 } from '@/components/ui/chart'
 import { formatShortDate } from '@/lib/format-date'
-import { formatMoney, formatSignedMoney } from '@/lib/money'
+import { formatCompactMoney, formatMoney, formatSignedMoney } from '@/lib/money'
 import { m } from '@/paraglide/messages.js'
 import type { NetWorth } from '@/server/reports'
 
@@ -17,11 +17,7 @@ const config = {
 // Every wallet added up in the space currency, at the end of each budget month.
 export function NetWorthChart({ points, currency }: NetWorth) {
   const money = (minor: number) => formatMoney(minor, currency)
-  const compact = (minor: number) =>
-    formatMoney(minor, currency, undefined, {
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    })
+  const compact = (minor: number) => formatCompactMoney(minor, currency)
   const first = points[0]
   const last = points.at(-1)
   const change = last && first ? last.balance - first.balance : 0

@@ -14,7 +14,7 @@ import {
   ChartTooltip,
 } from '@/components/ui/chart'
 import { formatShortDate } from '@/lib/format-date'
-import { formatMoney, formatSignedMoney } from '@/lib/money'
+import { formatCompactMoney, formatMoney, formatSignedMoney } from '@/lib/money'
 import { m } from '@/paraglide/messages.js'
 import type { Forecast } from '@/server/reports'
 
@@ -54,11 +54,7 @@ function summary(
 export function ForecastChart(props: Forecast) {
   const { points, lowest, events, currency } = props
   const money = (minor: number) => formatMoney(minor, currency)
-  const compact = (minor: number) =>
-    formatMoney(minor, currency, undefined, {
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    })
+  const compact = (minor: number) => formatCompactMoney(minor, currency)
   let running = points[0]?.balance ?? 0
   const rows = events.map((e) => {
     running += e.change

@@ -14,7 +14,7 @@ import {
   ChartTooltip,
 } from '@/components/ui/chart'
 import { formatLocale } from '@/lib/locale'
-import { formatMoney, formatSignedMoney } from '@/lib/money'
+import { formatCompactMoney, formatMoney, formatSignedMoney } from '@/lib/money'
 import { m } from '@/paraglide/messages.js'
 import type { CashFlow } from '@/server/reports'
 
@@ -36,11 +36,7 @@ const monthLabel = (start: string, startDay: boolean) =>
 export function CashFlowChart({ months, currency }: CashFlow) {
   const navigate = useNavigate()
   const money = (minor: number) => formatMoney(minor, currency)
-  const compact = (minor: number) =>
-    formatMoney(minor, currency, undefined, {
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    })
+  const compact = (minor: number) => formatCompactMoney(minor, currency)
   const midMonth = !months[0]?.start.endsWith('-01')
   const data = months.map((m) => ({
     ...m,
