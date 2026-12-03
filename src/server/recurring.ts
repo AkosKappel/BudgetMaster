@@ -38,21 +38,20 @@ export const listRecurringRules = createServerFn({ method: 'GET' })
   .validator(spaceInput)
   .handler(async ({ context, data }) => {
     const space = await requireMembership(context.user.id, data.spaceId)
-    await createDueTransactions(space.id, currentDay())
-    const rules = await db
-      .select()
-      .from(recurringRule)
-      .where(eq(recurringRule.spaceId, space.id))
-      .orderBy(
-        sql`${recurringRule.nextDate} is null`,
-        asc(recurringRule.nextDate),
-        asc(recurringRule.payee),
-      )
-
+    const today = currentDay()
+    await createDueTransactions(space.id, today)
     // Expenses entered by hand in the last 13 months that look like a subscription, minus
     // payees that already have a rule on that wallet.
-    const today = currentDay()
-    const [payments, wallets] = await Promise.all([
+    const [rules, payments, wallets] = await Promise.all([
+      db
+        .select()
+        .from(recurringRule)
+        .where(eq(recurringRule.spaceId, space.id))
+        .orderBy(
+          sql`${recurringRule.nextDate} is null`,
+          asc(recurringRule.nextDate),
+          asc(recurringRule.payee),
+        ),
       db
         .select({
           date: transaction.date,
@@ -76,6 +75,7 @@ export const listRecurringRules = createServerFn({ method: 'GET' })
         .select({ id: wallet.id, currency: wallet.currency })
         .from(wallet)
         .where(eq(wallet.spaceId, space.id)),
+      ensureExchangeRates(),
     ])
     const covered = new Set(
       rules.map((r) => `${r.walletId}|${r.payee?.trim().toLowerCase()}`),
@@ -86,7 +86,6 @@ export const listRecurringRules = createServerFn({ method: 'GET' })
 
     // What the running expense rules cost a year, in the space currency at today's rates
     // (I-05); a currency without a rate is left out.
-    await ensureExchangeRates()
     const convert = await rateConverter(
       space.baseCurrency,
       wallets.map((w) => w.currency),
