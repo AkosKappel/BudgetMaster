@@ -24,7 +24,7 @@ import { headerKey, importMappingSchema } from '@/lib/import'
 import { addDays } from '@/lib/recurrence'
 import { ruleFor } from '@/lib/rules'
 import { m } from '@/paraglide/messages.js'
-import { authMiddleware } from '@/server/auth'
+import { authMiddleware, readAuthMiddleware } from '@/server/auth'
 import { requireMembership } from '@/server/membership'
 import { spaceInput } from '@/server/spaces'
 
@@ -34,7 +34,7 @@ const headerInput = z.array(z.string().max(200)).min(1).max(100)
 
 // The columns this space used last time for a file with the same header row.
 export const getImportMapping = createServerFn({ method: 'POST' })
-  .middleware([authMiddleware])
+  .middleware([readAuthMiddleware])
   .validator(spaceInput.extend({ header: headerInput }))
   .handler(async ({ context, data }) => {
     const space = await requireMembership(context.user.id, data.spaceId)
@@ -84,7 +84,7 @@ const stagedRow = z.object({
 // For the review screen: which rows look like transactions already in the wallet (same
 // amount and direction within two days) and which category each payee had last time.
 export const reviewImport = createServerFn({ method: 'POST' })
-  .middleware([authMiddleware])
+  .middleware([readAuthMiddleware])
   .validator(
     spaceInput.extend({
       walletId: z.uuid(),

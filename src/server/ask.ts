@@ -24,7 +24,7 @@ import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { anthropic, countRead, withClaude } from '@/server/anthropic'
-import { authMiddleware } from '@/server/auth'
+import { readAuthMiddleware } from '@/server/auth'
 import { getBudgetReport } from '@/server/budgets'
 import { categoryLines } from '@/server/category-lines'
 import { rateConverter, sumConverted } from '@/server/convert'
@@ -40,7 +40,7 @@ const isoDate = z.iso.date()
 // these read-only tools, which return totals, never the list of transactions. Every number
 // in the answer comes from a tool.
 export const askMoney = createServerFn({ method: 'POST' })
-  .middleware([authMiddleware])
+  .middleware([readAuthMiddleware])
   .validator(
     spaceInput.extend({
       question: z.string().trim().min(2).max(500),

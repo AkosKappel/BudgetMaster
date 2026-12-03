@@ -11,7 +11,7 @@ import { decodeReceipt } from '@/lib/receipt-image'
 import { m } from '@/paraglide/messages.js'
 import { getLocale, type Locale } from '@/paraglide/runtime.js'
 import { anthropic, countRead, withClaude } from '@/server/anthropic'
-import { authMiddleware } from '@/server/auth'
+import { readAuthMiddleware } from '@/server/auth'
 import { getBudgetReport } from '@/server/budgets'
 import { requireMembership } from '@/server/membership'
 import { spaceInput } from '@/server/spaces'
@@ -20,7 +20,7 @@ import { spaceInput } from '@/server/spaces'
 // expense categories, for the quick add form to fill in. Only for users who switched AI
 // features on in Settings; the photo is not stored by this call.
 export const readReceipt = createServerFn({ method: 'POST' })
-  .middleware([authMiddleware])
+  .middleware([readAuthMiddleware])
   .validator(spaceInput.extend({ image: z.string().max(1_400_000) }))
   .handler(async ({ context, data }) => {
     if (!env.ANTHROPIC_API_KEY) throw new Error(m.txn_ai_not_set_up())
@@ -119,7 +119,7 @@ export const readReceipt = createServerFn({ method: 'POST' })
 // paid" or a bare payee whose category nobody has picked yet (AI-04). The line and the
 // space's wallet and category names go to Claude; the user confirms the form as usual.
 export const readEntry = createServerFn({ method: 'POST' })
-  .middleware([authMiddleware])
+  .middleware([readAuthMiddleware])
   .validator(spaceInput.extend({ text: z.string().trim().min(1).max(300) }))
   .handler(async ({ context, data }) => {
     if (!env.ANTHROPIC_API_KEY) throw new Error(m.txn_ai_not_set_up())
@@ -222,7 +222,7 @@ export const readEntry = createServerFn({ method: 'POST' })
 // come back as a Date, Amount, Payee table, so they go through the same column mapping,
 // duplicate check and review as a CSV file. Nothing is saved before the user confirms.
 export const readStatement = createServerFn({ method: 'POST' })
-  .middleware([authMiddleware])
+  .middleware([readAuthMiddleware])
   // Base64 of up to about 1.4 MB, under the proxy's 2 MB request limit.
   .validator(spaceInput.extend({ pdf: z.string().max(1_950_000) }))
   .handler(async ({ context, data }) => {
@@ -311,7 +311,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
 // monthly report shows: income, spending, top categories against the month before and
 // budgets that went over. No single transaction is sent.
 export const summarizeMonth = createServerFn({ method: 'POST' })
-  .middleware([authMiddleware])
+  .middleware([readAuthMiddleware])
   .validator(spaceInput.extend({ month: z.int().min(-35).max(0) }))
   .handler(async ({ context, data }) => {
     if (!env.ANTHROPIC_API_KEY) throw new Error(m.txn_ai_not_set_up())

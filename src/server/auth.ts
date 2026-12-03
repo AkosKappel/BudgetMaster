@@ -43,19 +43,27 @@ export const getSession = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-export const authMiddleware = createMiddleware({ type: 'function' }).server(
-  async ({ next, data, method }) => {
+// For POST functions that only read (AI reading a receipt, an import preview): their input
+// is too large for a GET, but announcing a change would make every member's devices refetch.
+export const readAuthMiddleware = createMiddleware({ type: 'function' }).server(
+  async ({ next }) => {
     const session = await auth.api.getSession({ headers: getRequestHeaders() })
     if (!session) throw new Error(m.acct_not_signed_in())
-    const result = await next({ context: { user: session.user } })
+    return next({ context: { user: session.user } })
+  },
+)
+
+export const authMiddleware = createMiddleware({ type: 'function' })
+  .middleware([readAuthMiddleware])
+  .server(async ({ next, data, method }) => {
+    const result = await next()
     // Every write to a space goes through here, so open tabs and devices hear about it
     // (R-01). The function checked the membership; a failed call never gets this far.
     // `data` is the function's input, typed as nothing at the middleware level.
     const input: unknown = data
     if (method === 'POST' && hasSpaceId(input)) announceChange(input.spaceId)
     return result
-  },
-)
+  })
 
 const hasSpaceId = (data: unknown): data is { spaceId: string } =>
   typeof data === 'object' &&
