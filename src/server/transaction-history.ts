@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray } from 'drizzle-orm'
 
-import { db } from '@/db'
+import { db, type Tx } from '@/db'
 import {
   activityEvent,
   category,
@@ -19,8 +19,6 @@ import { RESTORE_DAYS } from '@/server/activity-log'
 // Server-only: imported from server function handlers, never from modules the client
 // bundles (helpers next to server functions keep the database driver in the browser:
 // `Buffer is not defined`). Restore and undo from the activity log (I-13).
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 // The whole transaction as the activity log keeps it (I-13): its own fields, tags and
 // splits, enough to put it back after a deletion or a change.

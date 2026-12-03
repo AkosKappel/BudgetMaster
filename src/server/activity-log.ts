@@ -1,13 +1,11 @@
 import { and, eq, lt } from 'drizzle-orm'
 
-import type { db } from '@/db'
+import type { Tx } from '@/db'
 import { type ActivityDetails, activityEvent } from '@/db/schema'
 
 // Server-only: imported from server function handlers, never from modules the client
 // bundles (a module-level helper next to server functions kept the database driver in the
 // browser bundle: `Buffer is not defined`).
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 // How long the log keeps an entry: enough to settle "who changed this?", without keeping
 // a second copy of every amount forever.

@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 
 import { db } from '@/db'
 import { space, spaceMember } from '@/db/schema'
@@ -15,6 +15,7 @@ export async function requireMembership(userId: string, spaceId: string) {
       name: space.name,
       baseCurrency: space.baseCurrency,
       budgetMonthStartDay: space.budgetMonthStartDay,
+      personal: sql<boolean>`${space.personalOwnerId} is not null`,
       role: spaceMember.role,
     })
     .from(spaceMember)

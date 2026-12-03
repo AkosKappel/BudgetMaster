@@ -4,7 +4,7 @@ import { setCookie } from '@tanstack/react-start/server'
 import { and, asc, count, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
-import { db } from '@/db'
+import { db, type Tx } from '@/db'
 import {
   activityEvent,
   space,
@@ -35,22 +35,27 @@ async function requireOwner(userId: string, spaceId: string) {
   if (membership.role !== 'owner') {
     throw new Error(m.acct_owners_only())
   }
-  const [row] = await db
-    .select({ personal: sql<boolean>`${space.personalOwnerId} is not null` })
-    .from(space)
-    .where(eq(space.id, spaceId))
-  return { ...membership, personal: row.personal }
+  return membership
 }
 
-const ownerCount = async (spaceId: string) =>
+// Callers lock the space row first (`lockSpace`), so two owners stepping down at the same
+// time cannot both see the other one still there.
+const ownerCount = async (tx: Tx, spaceId: string) =>
   (
-    await db
+    await tx
       .select({ total: count() })
       .from(spaceMember)
       .where(
         and(eq(spaceMember.spaceId, spaceId), eq(spaceMember.role, 'owner')),
       )
   )[0].total
+
+const lockSpace = (tx: Tx, spaceId: string) =>
+  tx
+    .select({ id: space.id })
+    .from(space)
+    .where(eq(space.id, spaceId))
+    .for('update')
 
 const rememberSpace = (spaceId: string) =>
   setCookie(ACTIVE_SPACE_COOKIE, spaceId, {
@@ -348,20 +353,23 @@ export const updateMemberRole = createServerFn({ method: 'POST' })
         throw new Error(m.acct_not_member())
       },
     )
-    if (target.role === 'owner' && data.role !== 'owner') {
-      if ((await ownerCount(data.spaceId)) <= 1) {
-        throw new Error(m.acct_needs_owner())
+    await db.transaction(async (tx) => {
+      await lockSpace(tx, data.spaceId)
+      if (target.role === 'owner' && data.role !== 'owner') {
+        if ((await ownerCount(tx, data.spaceId)) <= 1) {
+          throw new Error(m.acct_needs_owner())
+        }
       }
-    }
-    await db
-      .update(spaceMember)
-      .set({ role: data.role })
-      .where(
-        and(
-          eq(spaceMember.spaceId, data.spaceId),
-          eq(spaceMember.userId, data.userId),
-        ),
-      )
+      await tx
+        .update(spaceMember)
+        .set({ role: data.role })
+        .where(
+          and(
+            eq(spaceMember.spaceId, data.spaceId),
+            eq(spaceMember.userId, data.userId),
+          ),
+        )
+    })
   })
 
 // Owners remove others; anyone can remove themselves (leave). The last owner can only leave
@@ -374,42 +382,44 @@ export const removeMember = createServerFn({ method: 'POST' })
     const membership = self
       ? await requireMembership(context.user.id, data.spaceId)
       : await requireOwner(context.user.id, data.spaceId)
-    const [row] = await db
-      .select({ personal: sql<boolean>`${space.personalOwnerId} is not null` })
-      .from(space)
-      .where(eq(space.id, data.spaceId))
-    if (row.personal) throw new Error(m.acct_cannot_leave_personal())
+    if (membership.personal) throw new Error(m.acct_cannot_leave_personal())
 
     const target = self
       ? membership
       : await requireMembership(data.userId, data.spaceId).catch(() => {
           throw new Error(m.acct_not_member())
         })
-    const [{ others }] = await db
-      .select({ others: count() })
-      .from(spaceMember)
-      .where(
-        and(
-          eq(spaceMember.spaceId, data.spaceId),
-          ne(spaceMember.userId, data.userId),
-        ),
-      )
-    if (target.role === 'owner' && (await ownerCount(data.spaceId)) <= 1) {
-      if (others > 0) {
-        throw new Error(m.acct_owner_before_leaving())
+    return db.transaction(async (tx) => {
+      await lockSpace(tx, data.spaceId)
+      const [{ others }] = await tx
+        .select({ others: count() })
+        .from(spaceMember)
+        .where(
+          and(
+            eq(spaceMember.spaceId, data.spaceId),
+            ne(spaceMember.userId, data.userId),
+          ),
+        )
+      if (
+        target.role === 'owner' &&
+        (await ownerCount(tx, data.spaceId)) <= 1
+      ) {
+        if (others > 0) {
+          throw new Error(m.acct_owner_before_leaving())
+        }
+        await tx.delete(space).where(eq(space.id, data.spaceId))
+        return { deleted: true }
       }
-      await db.delete(space).where(eq(space.id, data.spaceId))
-      return { deleted: true }
-    }
-    await db
-      .delete(spaceMember)
-      .where(
-        and(
-          eq(spaceMember.spaceId, data.spaceId),
-          eq(spaceMember.userId, data.userId),
-        ),
-      )
-    return { deleted: false }
+      await tx
+        .delete(spaceMember)
+        .where(
+          and(
+            eq(spaceMember.spaceId, data.spaceId),
+            eq(spaceMember.userId, data.userId),
+          ),
+        )
+      return { deleted: false }
+    })
   })
 
 export const deleteSpace = createServerFn({ method: 'POST' })
