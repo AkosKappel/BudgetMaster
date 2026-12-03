@@ -58,11 +58,6 @@
   --border: light-dark(#d3dcd3, #263d38);
   --input: light-dark(#c5d0c6, #2f4842);
   --ring: light-dark(#4b3f8f, #a99bf0);
-  --chart-1: light-dark(#4b3f8f, #a99bf0);
-  --chart-2: light-dark(#1f7a5a, #5cc495);
-  --chart-3: light-dark(#b7791f, #e0a84a);
-  --chart-4: light-dark(#2a7f8f, #5fb8c7);
-  --chart-5: light-dark(#b4233c, #f06a7d);
   --radius: 0.5rem;
 }
 
@@ -92,11 +87,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

@@ -88,8 +88,8 @@ function Tags() {
       ) : (
         <ul className="divide-y rounded-lg border bg-card">
           {data.tags.map((t) => {
-            const content = (
-              <>
+            return (
+              <li key={t.id} className="flex items-center gap-3 px-4 py-3">
                 <span
                   className="size-3 shrink-0 rounded-full"
                   style={{ backgroundColor: t.color }}
@@ -99,15 +99,9 @@ function Tags() {
                   to="/activity"
                   search={{ tag: t.id }}
                   className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                  onClick={(e) => e.stopPropagation()}
                 >
                   {m.setup_tags_uses({ count: t.uses })}
                 </Link>
-              </>
-            )
-            return (
-              <li key={t.id} className="flex items-center gap-3 px-4 py-3">
-                {content}
                 {data.canWrite && (
                   <Button
                     variant="ghost"
