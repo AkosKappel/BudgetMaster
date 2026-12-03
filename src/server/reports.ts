@@ -18,15 +18,14 @@ import {
   findPriceRises,
 } from '@/lib/insights'
 import { priceChanges } from '@/lib/price-changes'
-import { addDays, addMonths, budgetPeriod } from '@/lib/recurrence'
+import { addDays, addMonths, budgetPeriod, lastPeriods } from '@/lib/recurrence'
 import { currentDay } from '@/lib/today'
 import { yearReview } from '@/lib/year-review'
 import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
 import { categoryLines } from '@/server/category-lines'
 import { converted, rateConverter, sumConverted } from '@/server/convert'
-import { ensureExchangeRates } from '@/server/exchange-rates'
-import { requireMembership } from '@/server/membership'
+import { openReport, requireMembership } from '@/server/membership'
 import { createDueTransactions } from '@/server/recurring-due'
 import { spaceInput } from '@/server/spaces'
 import { walletBalances } from '@/server/wallet-balances'
@@ -39,20 +38,9 @@ export const getCashFlow = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .validator(spaceInput)
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    const today = currentDay()
-    await Promise.all([
-      createDueTransactions(space.id, today),
-      ensureExchangeRates(),
-    ])
+    const { space, today } = await openReport(context.user.id, data.spaceId)
 
-    const periods = [budgetPeriod(today, space.budgetMonthStartDay)]
-    while (periods.length < MONTHS) {
-      const first = periods[0]
-      periods.unshift(
-        budgetPeriod(addDays(first.start, -1), space.budgetMonthStartDay),
-      )
-    }
+    const periods = lastPeriods(today, space.budgetMonthStartDay, MONTHS)
 
     const days = await db
       .select({
@@ -101,12 +89,7 @@ export const getNetWorth = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .validator(spaceInput)
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    const today = currentDay()
-    await Promise.all([
-      createDueTransactions(space.id, today),
-      ensureExchangeRates(),
-    ])
+    const { space, today } = await openReport(context.user.id, data.spaceId)
     const inSpace = eq(wallet.spaceId, space.id)
 
     const [wallets, outgoing, incoming] = await Promise.all([
@@ -184,12 +167,7 @@ export const getSpendingCalendar = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .validator(spaceInput)
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    const today = currentDay()
-    await Promise.all([
-      createDueTransactions(space.id, today),
-      ensureExchangeRates(),
-    ])
+    const { space, today } = await openReport(context.user.id, data.spaceId)
     const weekday =
       (new Date(`${today}T00:00:00Z`).getUTCDay() -
         context.user.weekStartsOn +
@@ -235,18 +213,8 @@ export const getCategoryTrends = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .validator(spaceInput)
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    const today = currentDay()
-    await Promise.all([
-      createDueTransactions(space.id, today),
-      ensureExchangeRates(),
-    ])
-    const periods = [budgetPeriod(today, space.budgetMonthStartDay)]
-    while (periods.length < TREND_MONTHS) {
-      periods.unshift(
-        budgetPeriod(addDays(periods[0].start, -1), space.budgetMonthStartDay),
-      )
-    }
+    const { space, today } = await openReport(context.user.id, data.spaceId)
+    const periods = lastPeriods(today, space.budgetMonthStartDay, TREND_MONTHS)
 
     const [categories, rows] = await Promise.all([
       db
@@ -326,12 +294,7 @@ export const getForecast = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .validator(spaceInput)
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    const today = currentDay()
-    await Promise.all([
-      createDueTransactions(space.id, today),
-      ensureExchangeRates(),
-    ])
+    const { space, today } = await openReport(context.user.id, data.spaceId)
     const until = addDays(today, FORECAST_DAYS)
 
     const [wallets, rules, planned] = await Promise.all([
@@ -416,10 +379,7 @@ export const getPriceChanges = createServerFn({ method: 'GET' })
   .handler(async ({ context, data }) => {
     const space = await requireMembership(context.user.id, data.spaceId)
     const today = currentDay()
-    await Promise.all([
-      createDueTransactions(space.id, today),
-      ensureExchangeRates(),
-    ])
+    await createDueTransactions(space.id, today)
     const purchases = await db
       .select({
         date: transaction.date,
@@ -448,12 +408,7 @@ export const getYearReview = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .validator(spaceInput.extend({ year: z.int().min(2000).max(2100) }))
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    const today = currentDay()
-    await Promise.all([
-      createDueTransactions(space.id, today),
-      ensureExchangeRates(),
-    ])
+    const { space, today } = await openReport(context.user.id, data.spaceId)
     const [rows, [range], [topCategory]] = await Promise.all([
       db
         .select({
@@ -542,12 +497,7 @@ export const getInsights = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .validator(spaceInput)
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    const today = currentDay()
-    await Promise.all([
-      createDueTransactions(space.id, today),
-      ensureExchangeRates(),
-    ])
+    const { space, today } = await openReport(context.user.id, data.spaceId)
     const period = budgetPeriod(today, space.budgetMonthStartDay)
     const previous = budgetPeriod(
       addMonths(period.start, -1),

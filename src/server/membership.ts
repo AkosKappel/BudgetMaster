@@ -2,7 +2,10 @@ import { and, eq, sql } from 'drizzle-orm'
 
 import { db } from '@/db'
 import { space, spaceMember } from '@/db/schema'
+import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
+import { ensureExchangeRates } from '@/server/exchange-rates'
+import { createDueTransactions } from '@/server/recurring-due'
 
 // Server-only: imported from server function handlers, never from modules the client
 // bundles (a plain export would pull the database driver into the browser).
@@ -36,4 +39,16 @@ export async function requireWriter(
   const space = await requireMembership(userId, spaceId)
   if (space.role === 'viewer') throw new Error(message)
   return space
+}
+
+// Start of every report: the space, the user's today, recurring payments booked up to it and
+// exchange rates fetched, so totals include everything due and convert other currencies.
+export async function openReport(userId: string, spaceId: string) {
+  const space = await requireMembership(userId, spaceId)
+  const today = currentDay()
+  await Promise.all([
+    createDueTransactions(space.id, today),
+    ensureExchangeRates(),
+  ])
+  return { space, today }
 }

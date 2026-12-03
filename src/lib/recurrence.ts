@@ -84,6 +84,14 @@ export function budgetPeriod(date: string, startDay: number) {
   return { start, end: addDays(addMonths(start, 1), -1) }
 }
 
+// The last `count` budget months up to the one containing `date`, oldest first.
+export function lastPeriods(date: string, startDay: number, count: number) {
+  const periods = [budgetPeriod(date, startDay)]
+  while (periods.length < count)
+    periods.unshift(budgetPeriod(addDays(periods[0].start, -1), startDay))
+  return periods
+}
+
 // Today as a calendar date in UTC, the same clock the seed uses.
 export const todayIso = () => new Date().toISOString().slice(0, 10)
 

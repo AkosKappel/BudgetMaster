@@ -6,6 +6,7 @@ import {
   budgetPeriod,
   describeSchedule,
   type Frequency,
+  lastPeriods,
   nextOccurrence,
   nthOccurrence,
   occurrencesUntil,
@@ -130,5 +131,12 @@ test('describeSchedule reads like a sentence', () => {
   assert.equal(
     describeSchedule(rule('yearly', 1, '2026-03-03')),
     'Every year on 3 March',
+  )
+})
+
+test('lastPeriods lists budget months oldest first, across a year', () => {
+  assert.deepEqual(
+    lastPeriods('2026-01-10', 25, 3).map((p) => p.start),
+    ['2025-10-25', '2025-11-25', '2025-12-25'],
   )
 })

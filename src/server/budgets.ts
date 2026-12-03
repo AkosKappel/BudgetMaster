@@ -5,14 +5,11 @@ import { z } from 'zod'
 import { db } from '@/db'
 import { budget, category, transaction, wallet } from '@/db/schema'
 import { addDays, addMonths, budgetPeriod } from '@/lib/recurrence'
-import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
 import { categoryLines } from '@/server/category-lines'
 import { sumConverted } from '@/server/convert'
-import { ensureExchangeRates } from '@/server/exchange-rates'
-import { requireMembership, requireWriter } from '@/server/membership'
-import { createDueTransactions } from '@/server/recurring-due'
+import { openReport, requireWriter } from '@/server/membership'
 import { spaceInput } from '@/server/spaces'
 
 const daysInRange = (start: string, end: string) =>
@@ -24,12 +21,7 @@ export const getBudgetReport = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .validator(spaceInput.extend({ offset: z.int().min(-36).max(0) }))
   .handler(async ({ context, data }) => {
-    const space = await requireMembership(context.user.id, data.spaceId)
-    const today = currentDay()
-    await Promise.all([
-      createDueTransactions(space.id, today),
-      ensureExchangeRates(),
-    ])
+    const { space, today } = await openReport(context.user.id, data.spaceId)
     const startDay = space.budgetMonthStartDay
     const current = budgetPeriod(today, startDay)
     const period = budgetPeriod(addMonths(current.start, data.offset), startDay)
