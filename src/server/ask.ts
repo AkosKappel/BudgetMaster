@@ -16,24 +16,29 @@ import { z } from 'zod'
 
 import { db } from '@/db'
 import { category, recurringRule, wallet } from '@/db/schema'
-import { env } from '@/env'
 import { ruleDates } from '@/lib/forecast'
 import { formatMoney } from '@/lib/money'
 import { addDays, budgetPeriod } from '@/lib/recurrence'
 import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
-import { anthropic, countRead, withClaude } from '@/server/anthropic'
+import {
+  anthropic,
+  countRead,
+  LANGUAGE_NAMES,
+  requireAi,
+  withClaude,
+} from '@/server/anthropic'
 import { readAuthMiddleware } from '@/server/auth'
 import { getBudgetReport } from '@/server/budgets'
 import { categoryLines } from '@/server/category-lines'
 import { rateConverter, sumConverted } from '@/server/convert'
 import { ensureExchangeRates } from '@/server/exchange-rates'
+import { containsPattern } from '@/server/ledger'
 import { requireMembership } from '@/server/membership'
 import { spaceInput } from '@/server/spaces'
 import { walletBalances } from '@/server/wallet-balances'
 
-const LANGUAGE_NAMES = { en: 'English', hu: 'Hungarian', sk: 'Slovak' }
 const isoDate = z.iso.date()
 
 // "Ask your money" (AI-03): Claude answers a question about the active space by calling
@@ -56,9 +61,7 @@ export const askMoney = createServerFn({ method: 'POST' })
     }),
   )
   .handler(async ({ context, data }) => {
-    if (!env.ANTHROPIC_API_KEY) throw new Error(m.txn_ai_not_set_up())
-    if (!context.user.aiEnabled) throw new Error(m.txn_ai_switch_on())
-    if (context.user.isAnonymous) throw new Error(m.txn_ai_needs_account())
+    requireAi(context.user)
     const space = await requireMembership(context.user.id, data.spaceId)
     countRead(context.user.id)
     await ensureExchangeRates()
@@ -115,10 +118,7 @@ export const askMoney = createServerFn({ method: 'POST' })
           between(categoryLines.date, input.from, input.to),
           ids ? inArray(categoryLines.categoryId, ids) : undefined,
           input.payee
-            ? ilike(
-                categoryLines.payee,
-                `%${input.payee.replace(/[\\%_]/g, (c) => `\\${c}`)}%`,
-              )
+            ? ilike(categoryLines.payee, containsPattern(input.payee))
             : undefined,
         ]
         const key = {

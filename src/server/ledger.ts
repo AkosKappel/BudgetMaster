@@ -122,9 +122,12 @@ export const getOverview = createServerFn({ method: 'GET' })
     return { today, wallets, recent, upcoming }
   })
 
-// `ilike` pattern that matches the text anywhere, with the user's % and _ taken literally.
-const containsPattern = (text: string) =>
-  `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+// The user's % and _ taken literally in an `ilike` pattern.
+export const escapeLike = (text: string) =>
+  text.replace(/[\\%_]/g, (c) => `\\${c}`)
+
+// `ilike` pattern that matches the text anywhere.
+export const containsPattern = (text: string) => `%${escapeLike(text)}%`
 
 // Minor units per major unit of the transaction's wallet currency: the amount filter is
 // typed in major units, and a JPY wallet has no cents while a EUR one has two. Plain

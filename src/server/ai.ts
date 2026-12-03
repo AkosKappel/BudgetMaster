@@ -5,13 +5,18 @@ import { z } from 'zod'
 
 import { db } from '@/db'
 import { category, wallet } from '@/db/schema'
-import { env } from '@/env'
 import { formatMoney } from '@/lib/money'
 import { decodeReceipt } from '@/lib/receipt-image'
 import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
-import { getLocale, type Locale } from '@/paraglide/runtime.js'
-import { anthropic, countRead, withClaude } from '@/server/anthropic'
+import { getLocale } from '@/paraglide/runtime.js'
+import {
+  anthropic,
+  countRead,
+  LANGUAGE_NAMES,
+  requireAi,
+  withClaude,
+} from '@/server/anthropic'
 import { readAuthMiddleware } from '@/server/auth'
 import { getBudgetReport } from '@/server/budgets'
 import { requireMembership } from '@/server/membership'
@@ -24,9 +29,7 @@ export const readReceipt = createServerFn({ method: 'POST' })
   .middleware([readAuthMiddleware])
   .validator(spaceInput.extend({ image: z.string().max(1_400_000) }))
   .handler(async ({ context, data }) => {
-    if (!env.ANTHROPIC_API_KEY) throw new Error(m.txn_ai_not_set_up())
-    if (!context.user.aiEnabled) throw new Error(m.txn_ai_switch_on())
-    if (context.user.isAnonymous) throw new Error(m.txn_ai_needs_account())
+    requireAi(context.user)
     const space = await requireMembership(context.user.id, data.spaceId)
     const image = decodeReceipt(data.image)
     if (!image) throw new Error(m.txn_receipt_invalid())
@@ -123,9 +126,7 @@ export const readEntry = createServerFn({ method: 'POST' })
   .middleware([readAuthMiddleware])
   .validator(spaceInput.extend({ text: z.string().trim().min(1).max(300) }))
   .handler(async ({ context, data }) => {
-    if (!env.ANTHROPIC_API_KEY) throw new Error(m.txn_ai_not_set_up())
-    if (!context.user.aiEnabled) throw new Error(m.txn_ai_switch_on())
-    if (context.user.isAnonymous) throw new Error(m.txn_ai_needs_account())
+    requireAi(context.user)
     const space = await requireMembership(context.user.id, data.spaceId)
     countRead(context.user.id)
 
@@ -227,9 +228,7 @@ export const readStatement = createServerFn({ method: 'POST' })
   // Base64 of up to about 1.4 MB, under the proxy's 2 MB request limit.
   .validator(spaceInput.extend({ pdf: z.string().max(1_950_000) }))
   .handler(async ({ context, data }) => {
-    if (!env.ANTHROPIC_API_KEY) throw new Error(m.txn_ai_not_set_up())
-    if (!context.user.aiEnabled) throw new Error(m.txn_ai_switch_on())
-    if (context.user.isAnonymous) throw new Error(m.txn_ai_needs_account())
+    requireAi(context.user)
     await requireMembership(context.user.id, data.spaceId)
     const bytes = Buffer.from(data.pdf, 'base64')
     if (bytes.subarray(0, 5).toString('latin1') !== '%PDF-')
@@ -302,12 +301,6 @@ export const readStatement = createServerFn({ method: 'POST' })
     return { header: ['Date', 'Amount', 'Payee'], rows }
   })
 
-const LANGUAGE_NAMES: Record<Locale, string> = {
-  en: 'English',
-  hu: 'Hungarian',
-  sk: 'Slovak',
-}
-
 // A few sentences about one budget month (AI-04), written by Claude from the same totals the
 // monthly report shows: income, spending, top categories against the month before and
 // budgets that went over. No single transaction is sent.
@@ -315,9 +308,7 @@ export const summarizeMonth = createServerFn({ method: 'POST' })
   .middleware([readAuthMiddleware])
   .validator(spaceInput.extend({ month: z.int().min(-35).max(0) }))
   .handler(async ({ context, data }) => {
-    if (!env.ANTHROPIC_API_KEY) throw new Error(m.txn_ai_not_set_up())
-    if (!context.user.aiEnabled) throw new Error(m.txn_ai_switch_on())
-    if (context.user.isAnonymous) throw new Error(m.txn_ai_needs_account())
+    requireAi(context.user)
     const [report, before] = await Promise.all([
       getBudgetReport({ data: { spaceId: data.spaceId, offset: data.month } }),
       getBudgetReport({

@@ -6,6 +6,19 @@ import { m } from '@/paraglide/messages.js'
 // Server-only: imported from server function handlers, never from modules the client
 // bundles, so the SDK and this state stay out of the browser.
 
+// AI features need the owner's API key, the user's opt-in and a real account (not a demo).
+export function requireAi(user: {
+  aiEnabled: boolean
+  isAnonymous?: boolean | null
+}) {
+  if (!env.ANTHROPIC_API_KEY) throw new Error(m.txn_ai_not_set_up())
+  if (!user.aiEnabled) throw new Error(m.txn_ai_switch_on())
+  if (user.isAnonymous) throw new Error(m.txn_ai_needs_account())
+}
+
+// The app's languages as Claude should hear them in a prompt.
+export const LANGUAGE_NAMES = { en: 'English', hu: 'Hungarian', sk: 'Slovak' }
+
 // Each read costs money on the owner's API key: a ceiling per user and day.
 // In memory, which is enough with one app instance; a restart only resets the count.
 const READS_PER_DAY = 30

@@ -30,6 +30,7 @@ import { env } from '@/env'
 import { m } from '@/paraglide/messages.js'
 import { logActivity } from '@/server/activity-log'
 import { authMiddleware } from '@/server/auth'
+import { escapeLike } from '@/server/ledger'
 import { requireMembership, requireWriter } from '@/server/membership'
 import { checkMovement } from '@/server/movement'
 import { spaceInput } from '@/server/spaces'
@@ -113,7 +114,7 @@ export const suggestPayees = createServerFn({ method: 'GET' })
   .validator(spaceInput.extend({ query: z.string().trim().max(60) }))
   .handler(async ({ context, data }) => {
     const space = await requireMembership(context.user.id, data.spaceId)
-    const pattern = data.query.replace(/[\\%_]/g, (c) => `\\${c}`)
+    const pattern = escapeLike(data.query)
     const byPayee = sql`lower(${transaction.payee})`
     const ranked = db
       .select({
