@@ -8,6 +8,7 @@ import { category, wallet } from '@/db/schema'
 import { env } from '@/env'
 import { formatMoney } from '@/lib/money'
 import { decodeReceipt } from '@/lib/receipt-image'
+import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
 import { getLocale, type Locale } from '@/paraglide/runtime.js'
 import { anthropic, countRead, withClaude } from '@/server/anthropic'
@@ -88,7 +89,7 @@ export const readReceipt = createServerFn({ method: 'POST' })
               },
               {
                 type: 'text',
-                text: `Read this receipt for a personal budgeting app. Today is ${new Date().toISOString().slice(0, 10)}. Categories to choose from: ${names.join(', ') || 'none'}.`,
+                text: `Read this receipt for a personal budgeting app. Today is ${currentDay()}. Categories to choose from: ${names.join(', ') || 'none'}.`,
               },
             ],
           },
@@ -169,7 +170,7 @@ export const readEntry = createServerFn({ method: 'POST' })
         .describe('The best fitting category from the list, or null.'),
     })
 
-    const today = new Date().toISOString().slice(0, 10)
+    const today = currentDay()
     const response = await withClaude(() =>
       anthropic().beta.messages.parse({
         model: 'claude-opus-5-5',

@@ -556,7 +556,11 @@ export const getInsights = createServerFn({ method: 'GET' })
     const elapsed = Math.round(
       (Date.parse(today) - Date.parse(period.start)) / 86_400_000,
     )
-    const previousTo = addDays(previous.start, elapsed)
+    // Capped: a shorter previous month would otherwise reach into this one (March 31 against
+    // February).
+    const sameDay = addDays(previous.start, elapsed)
+    // biome-ignore lint/complexity/useMathMinMax: ISO date strings, Math.min would give NaN
+    const previousTo = sameDay < previous.end ? sameDay : previous.end
 
     const [expenses, lines, categories] = await Promise.all([
       db
