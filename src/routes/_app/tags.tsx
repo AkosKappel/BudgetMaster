@@ -4,11 +4,12 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ChevronLeft, Plus, Tag } from 'lucide-react'
+import { Plus, Tag } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { FormError } from '@/components/auth-page'
+import { BackLink } from '@/components/back-link'
 import { EmptyState } from '@/components/empty-state'
 import { ColorPicker } from '@/components/pickers'
 import { Button } from '@/components/ui/button'
@@ -61,13 +62,7 @@ function Tags() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to="/more"
-        className="-ml-2 flex w-fit items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ChevronLeft className="size-4" />
-        {m.setup_back_more()}
-      </Link>
+      <BackLink to="/more">{m.setup_back_more()}</BackLink>
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">
           {m.setup_tags_title()}

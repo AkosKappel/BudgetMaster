@@ -1,9 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ChevronLeft, Share2 } from 'lucide-react'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Share2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
-
+import { BackLink } from '@/components/back-link'
 import { Button } from '@/components/ui/button'
 import { formatShortDate } from '@/lib/format-date'
 import { formatLocale } from '@/lib/locale'
@@ -138,13 +138,7 @@ function YearInReview() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to="/reports"
-        className="-ml-2 flex w-fit items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ChevronLeft className="size-4" />
-        {m.ov_reports_title()}
-      </Link>
+      <BackLink to="/reports">{m.ov_reports_title()}</BackLink>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">
           {m.ov_year_heading({ year: r.year })}

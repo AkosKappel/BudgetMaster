@@ -1,8 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ChevronLeft, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
-
+import { BackLink } from '@/components/back-link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -40,13 +40,7 @@ function Ask() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to="/more"
-        className="-ml-2 flex w-fit items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ChevronLeft className="size-4" />
-        {m.shell_nav_more()}
-      </Link>
+      <BackLink to="/more">{m.shell_nav_more()}</BackLink>
       <h1 className="text-2xl font-semibold tracking-tight">{m.ask_title()}</h1>
       <p className="max-w-prose text-muted-foreground">{m.ask_intro()}</p>
 

@@ -4,12 +4,13 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ChevronLeft, CopyCheck, Upload } from 'lucide-react'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { CopyCheck, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { FormError } from '@/components/auth-page'
+import { BackLink } from '@/components/back-link'
 import { categoryOrder } from '@/components/transaction-form'
 import { Button } from '@/components/ui/button'
 import {
@@ -273,13 +274,7 @@ function Import() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to="/more"
-        className="-ml-2 flex w-fit items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ChevronLeft className="size-4" />
-        {m.setup_back_more()}
-      </Link>
+      <BackLink to="/more">{m.setup_back_more()}</BackLink>
       <h1 className="text-2xl font-semibold tracking-tight">
         {m.setup_import_title()}
       </h1>

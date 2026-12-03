@@ -2,7 +2,7 @@ import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, Printer, Sparkles } from 'lucide-react'
 import { z } from 'zod'
-
+import { BackLink } from '@/components/back-link'
 import { Button } from '@/components/ui/button'
 import { formatShortDate } from '@/lib/format-date'
 import { formatMoney, formatSignedMoney } from '@/lib/money'
@@ -82,13 +82,7 @@ function MonthlyReport() {
   return (
     <article className="flex flex-col gap-8 print:gap-6">
       <div className="flex flex-col gap-3 print:hidden">
-        <Link
-          to="/reports"
-          className="-ml-2 flex w-fit items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="size-4" />
-          {m.ov_reports_title()}
-        </Link>
+        <BackLink to="/reports">{m.ov_reports_title()}</BackLink>
         <nav
           aria-label={m.ov_monthly_report_month()}
           className="flex items-center gap-1"

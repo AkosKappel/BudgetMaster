@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ChevronLeft, FileText, Sparkles } from 'lucide-react'
-
+import { FileText, Sparkles } from 'lucide-react'
+import { BackLink } from '@/components/back-link'
 import { CashFlowChart } from '@/components/cash-flow-chart'
 import { CategoryTrends } from '@/components/category-trends'
 import { ForecastChart } from '@/components/forecast-chart'
@@ -52,13 +52,7 @@ function Reports() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to="/more"
-        className="-ml-2 flex w-fit items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ChevronLeft className="size-4" />
-        {m.ov_reports_more()}
-      </Link>
+      <BackLink to="/more">{m.ov_reports_more()}</BackLink>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">
           {m.ov_reports_title()}
