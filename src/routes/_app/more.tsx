@@ -25,6 +25,70 @@ export const Route = createFileRoute('/_app/more')({
   component: More,
 })
 
+const LINKS = [
+  {
+    to: '/settings',
+    icon: Settings,
+    title: m.shell_nav_settings,
+    hint: m.shell_more_settings_hint,
+  },
+  {
+    to: '/spaces',
+    icon: Users,
+    title: m.shell_palette_spaces,
+    hint: m.shell_more_spaces_hint,
+  },
+  {
+    to: '/wallets',
+    icon: WalletCards,
+    title: m.shell_more_wallets,
+    hint: m.shell_more_wallets_hint,
+  },
+  {
+    to: '/goals',
+    icon: Goal,
+    title: m.shell_more_goals,
+    hint: m.shell_more_goals_hint,
+  },
+  {
+    to: '/import',
+    icon: FileUp,
+    title: m.shell_more_import,
+    hint: m.shell_more_import_hint,
+  },
+  { to: '/ask', icon: Sparkles, title: m.ask_title, hint: m.ask_hint },
+  {
+    to: '/reports',
+    icon: ChartColumn,
+    title: m.shell_palette_reports,
+    hint: m.shell_more_reports_hint,
+  },
+  {
+    to: '/recurring',
+    icon: Repeat,
+    title: m.shell_more_recurring,
+    hint: m.shell_more_recurring_hint,
+  },
+  {
+    to: '/categories',
+    icon: Shapes,
+    title: m.shell_more_categories,
+    hint: m.shell_more_categories_hint,
+  },
+  {
+    to: '/rules',
+    icon: Wand,
+    title: m.shell_more_rules,
+    hint: m.shell_more_rules_hint,
+  },
+  {
+    to: '/tags',
+    icon: Tag,
+    title: m.shell_more_tags,
+    hint: m.shell_more_tags_hint,
+  },
+] as const
+
 function More() {
   const { user } = Route.useRouteContext()
   const signOut = useSignOut()
@@ -50,171 +114,21 @@ function More() {
         </Button>
       </section>
       <ul className="divide-y rounded-lg border bg-card">
-        <li>
-          <Link
-            to="/settings"
-            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            <Settings className="size-5 text-muted-foreground" />
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{m.shell_nav_settings()}</span>
-              <span className="text-sm text-muted-foreground">
-                {m.shell_more_settings_hint()}
+        {LINKS.map(({ to, icon: Icon, title, hint }) => (
+          <li key={to}>
+            <Link
+              to={to}
+              className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            >
+              <Icon className="size-5 text-muted-foreground" />
+              <span className="flex flex-1 flex-col">
+                <span className="font-medium">{title()}</span>
+                <span className="text-sm text-muted-foreground">{hint()}</span>
               </span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/spaces"
-            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            <Users className="size-5 text-muted-foreground" />
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{m.shell_palette_spaces()}</span>
-              <span className="text-sm text-muted-foreground">
-                {m.shell_more_spaces_hint()}
-              </span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/wallets"
-            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            <WalletCards className="size-5 text-muted-foreground" />
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{m.shell_more_wallets()}</span>
-              <span className="text-sm text-muted-foreground">
-                {m.shell_more_wallets_hint()}
-              </span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/goals"
-            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            <Goal className="size-5 text-muted-foreground" />
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{m.shell_more_goals()}</span>
-              <span className="text-sm text-muted-foreground">
-                {m.shell_more_goals_hint()}
-              </span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/import"
-            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            <FileUp className="size-5 text-muted-foreground" />
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{m.shell_more_import()}</span>
-              <span className="text-sm text-muted-foreground">
-                {m.shell_more_import_hint()}
-              </span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/ask"
-            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            <Sparkles className="size-5 text-muted-foreground" />
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{m.ask_title()}</span>
-              <span className="text-sm text-muted-foreground">
-                {m.ask_hint()}
-              </span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/reports"
-            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            <ChartColumn className="size-5 text-muted-foreground" />
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{m.shell_palette_reports()}</span>
-              <span className="text-sm text-muted-foreground">
-                {m.shell_more_reports_hint()}
-              </span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/recurring"
-            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            <Repeat className="size-5 text-muted-foreground" />
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{m.shell_more_recurring()}</span>
-              <span className="text-sm text-muted-foreground">
-                {m.shell_more_recurring_hint()}
-              </span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/categories"
-            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            <Shapes className="size-5 text-muted-foreground" />
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{m.shell_more_categories()}</span>
-              <span className="text-sm text-muted-foreground">
-                {m.shell_more_categories_hint()}
-              </span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/rules"
-            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            <Wand className="size-5 text-muted-foreground" />
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{m.shell_more_rules()}</span>
-              <span className="text-sm text-muted-foreground">
-                {m.shell_more_rules_hint()}
-              </span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/tags"
-            className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            <Tag className="size-5 text-muted-foreground" />
-            <span className="flex flex-1 flex-col">
-              <span className="font-medium">{m.shell_more_tags()}</span>
-              <span className="text-sm text-muted-foreground">
-                {m.shell_more_tags_hint()}
-              </span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        </li>
+              <ChevronRight className="size-4 text-muted-foreground" />
+            </Link>
+          </li>
+        ))}
       </ul>
     </div>
   )
