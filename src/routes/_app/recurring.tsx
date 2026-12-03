@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/drawer'
 import { formatShortDate } from '@/lib/format-date'
 import { iconFor } from '@/lib/icons'
-import { formatMoney, formatSignedMoney } from '@/lib/money'
+import { formatMoney, formatSignedMoney, formatTypedAmount } from '@/lib/money'
 import { formOptionsQuery, recurringQuery, useActiveSpace } from '@/lib/queries'
 import { describeSchedule } from '@/lib/recurrence'
 import { currentDay } from '@/lib/today'
@@ -189,12 +189,7 @@ function Recurring() {
                   </span>
                 </span>
                 <span className="font-medium tabular-nums">
-                  {rule.type === 'transfer'
-                    ? formatMoney(rule.amount, currency)
-                    : formatSignedMoney(
-                        rule.type === 'income' ? rule.amount : -rule.amount,
-                        currency,
-                      )}
+                  {formatTypedAmount(rule.type, rule.amount, currency)}
                 </span>
               </>
             )

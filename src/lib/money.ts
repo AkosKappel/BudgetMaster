@@ -83,3 +83,13 @@ export function formatSignedMoney(minor: number, currency: string) {
   const sign = minor > 0 ? '+' : minor < 0 ? '−' : ''
   return sign + formatMoney(Math.abs(minor), currency)
 }
+
+// Income with a plus, expenses with a minus, transfers without a sign.
+export const formatTypedAmount = (
+  type: 'income' | 'expense' | 'transfer',
+  minor: number,
+  currency: string,
+) =>
+  type === 'transfer'
+    ? formatMoney(minor, currency)
+    : formatSignedMoney(type === 'income' ? minor : -minor, currency)

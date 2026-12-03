@@ -37,6 +37,7 @@ import { useRef, useState } from 'react'
 
 import { useSignOut } from '@/components/auth-page'
 import { THEME_OPTIONS } from '@/components/theme-switch'
+import { describeTransaction } from '@/components/transaction-row'
 import { Button } from '@/components/ui/button'
 import {
   CommandDialog,
@@ -50,7 +51,7 @@ import {
 import { useIsClient } from '@/hooks/use-is-client'
 import { formatShortDate } from '@/lib/format-date'
 import { iconFor } from '@/lib/icons'
-import { formatSignedMoney } from '@/lib/money'
+import { formatTypedAmount } from '@/lib/money'
 import {
   formOptionsQuery,
   searchQuery,
@@ -158,12 +159,7 @@ export function CommandPalette() {
             heading={m.shell_palette_transactions_in({ space: space.name })}
           >
             {results.map((t) => {
-              const Icon =
-                t.type === 'transfer'
-                  ? ArrowLeftRight
-                  : iconFor(t.category?.icon)
-              const title =
-                t.payee ?? t.category?.name ?? m.shell_palette_transfer()
+              const { Icon, color, title } = describeTransaction(t)
               return (
                 <CommandItem
                   key={t.id}
@@ -171,7 +167,7 @@ export function CommandPalette() {
                   value={`${title} ${t.note ?? ''} ${t.id}`}
                   onSelect={run(() => openEdit(t))}
                 >
-                  <Icon style={{ color: t.category?.color }} />
+                  <Icon style={{ color }} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate">{title}</span>
                     <span className="truncate text-xs text-muted-foreground">
@@ -185,10 +181,7 @@ export function CommandPalette() {
                       t.type === 'income' && 'text-income',
                     )}
                   >
-                    {formatSignedMoney(
-                      t.type === 'expense' ? -t.amount : t.amount,
-                      t.wallet.currency,
-                    )}
+                    {formatTypedAmount(t.type, t.amount, t.wallet.currency)}
                   </span>
                 </CommandItem>
               )

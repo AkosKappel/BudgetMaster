@@ -26,7 +26,6 @@
   "shell_palette_searching": "Searching",
   "shell_palette_empty": "Nothing found. Try a payee or a note.",
   "shell_palette_transactions_in": "Transactions in {space}",
-  "shell_palette_transfer": "Transfer",
   "shell_palette_show_in_activity": "Show in activity",
   "shell_palette_income_category": "Income category",
   "shell_palette_category": "Category",

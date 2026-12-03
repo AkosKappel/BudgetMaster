@@ -3,7 +3,7 @@ import { animate, motion, type PanInfo, useMotionValue } from 'motion/react'
 import { useRef } from 'react'
 
 import { iconFor } from '@/lib/icons'
-import { formatMoney, formatSignedMoney } from '@/lib/money'
+import { formatMoney, formatTypedAmount } from '@/lib/money'
 import { listItemTransition, snappySpring } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
@@ -21,6 +21,27 @@ interface Props {
 
 const ACTION_WIDTH = 96
 
+// Icon, colour and title of a transaction, shared with the command palette's results.
+export function describeTransaction(t: LedgerTransaction) {
+  const isSplit = t.splits.length > 0
+  const Icon =
+    t.type === 'transfer'
+      ? ArrowLeftRight
+      : isSplit
+        ? Split
+        : iconFor(t.category?.icon)
+  const color = t.category?.color ?? 'var(--muted-foreground)'
+  // A split names its categories in order of size: "Groceries + Household".
+  const categoryName = isSplit
+    ? t.splits
+        .toSorted((a, b) => b.amount - a.amount)
+        .map((p) => p.category.name)
+        .join(' + ')
+    : t.category?.name
+  const title = t.payee ?? categoryName ?? m.txn_type_transfer()
+  return { Icon, color, categoryName, title }
+}
+
 export function TransactionRow({
   transaction: t,
   today,
@@ -31,21 +52,7 @@ export function TransactionRow({
   const x = useMotionValue(0)
   const dragged = useRef(false)
   const isTransfer = t.type === 'transfer'
-  const isSplit = t.splits.length > 0
-  const Icon = isTransfer
-    ? ArrowLeftRight
-    : isSplit
-      ? Split
-      : iconFor(t.category?.icon)
-  const color = t.category?.color ?? 'var(--muted-foreground)'
-  // A split names its categories in order of size: "Groceries + Household".
-  const categoryName = isSplit
-    ? t.splits
-        .toSorted((a, b) => b.amount - a.amount)
-        .map((p) => p.category.name)
-        .join(' + ')
-    : t.category?.name
-  const title = t.payee ?? categoryName ?? m.txn_type_transfer()
+  const { Icon, color, categoryName, title } = describeTransaction(t)
   const details = isTransfer
     ? [m.txn_row_transfer({ from: t.wallet.name, to: t.toWallet?.name ?? '' })]
     : [t.payee ? categoryName : null, t.wallet.name]
@@ -111,12 +118,7 @@ export function TransactionRow({
         <span
           className={cn('font-medium', t.type === 'income' && 'text-income')}
         >
-          {isTransfer
-            ? formatMoney(t.amount, currency)
-            : formatSignedMoney(
-                t.type === 'income' ? t.amount : -t.amount,
-                currency,
-              )}
+          {formatTypedAmount(t.type, t.amount, currency)}
         </span>
         {isTransfer &&
           t.toAmount !== null &&

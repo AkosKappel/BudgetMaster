@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDayHeading, formatShortDate } from '@/lib/format-date'
 import { iconFor } from '@/lib/icons'
-import { formatMoney, formatSignedMoney } from '@/lib/money'
+import { formatMoney, formatSignedMoney, formatTypedAmount } from '@/lib/money'
 import {
   budgetReportQuery,
   overviewQuery,
@@ -117,12 +117,7 @@ function Home() {
                     </span>
                   </span>
                   <span className="font-medium">
-                    {r.type === 'transfer'
-                      ? formatMoney(r.amount, r.wallet.currency)
-                      : formatSignedMoney(
-                          r.type === 'income' ? r.amount : -r.amount,
-                          r.wallet.currency,
-                        )}
+                    {formatTypedAmount(r.type, r.amount, r.wallet.currency)}
                   </span>
                 </li>
               )

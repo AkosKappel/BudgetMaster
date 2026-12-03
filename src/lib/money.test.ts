@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { formatMoney, formatSignedMoney, parseAmount } from './money.ts'
+import {
+  formatMoney,
+  formatSignedMoney,
+  formatTypedAmount,
+  parseAmount,
+} from './money.ts'
 
 test('formatMoney converts minor units by the currency exponent', () => {
   assert.equal(formatMoney(123456, 'EUR', 'en-US'), '€1,234.56')
@@ -57,4 +62,10 @@ test('parseAmount adds up sums typed into the field', () => {
 
 test('formatMoney uses the euro sign in Hungarian too', () => {
   assert.equal(formatMoney(29028, 'EUR', 'hu-HU'), '290,28 €')
+})
+
+test('formatTypedAmount signs income and expenses, never transfers', () => {
+  assert.equal(formatTypedAmount('income', 1200, 'EUR'), '+€12.00')
+  assert.equal(formatTypedAmount('expense', 320, 'EUR'), '−€3.20')
+  assert.equal(formatTypedAmount('transfer', 5000, 'EUR'), '€50.00')
 })
