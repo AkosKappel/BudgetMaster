@@ -5,6 +5,7 @@ import { ColorPicker, IconPicker } from '@/components/pickers'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import type { CategoryInput, ManagedCategory } from '@/server/categories'
 
@@ -13,9 +14,6 @@ export type CategoryValues = Pick<
   CategoryInput,
   'name' | 'type' | 'icon' | 'color' | 'parentId'
 >
-
-const selectClass =
-  'h-9 rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm'
 
 export function CategoryForm({
   defaults,

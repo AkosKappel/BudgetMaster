@@ -9,15 +9,13 @@ import { Label } from '@/components/ui/label'
 import { currencyDigits, parseAmount, toInputAmount } from '@/lib/money'
 import { formOptionsQuery } from '@/lib/queries'
 import { describeSchedule } from '@/lib/recurrence'
+import { cn, selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import type { RecurringRule, RecurringRuleInput } from '@/server/recurring'
 
 export type RuleValues = Omit<RecurringRuleInput, 'spaceId' | 'id'>
 type RuleType = RuleValues['type']
 type Frequency = RuleValues['frequency']
-
-const selectClass =
-  'h-9 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm'
 
 const UNITS: Record<Frequency, (inputs: { count: number }) => string> = {
   daily: m.setup_recurring_unit_day,
@@ -162,7 +160,7 @@ export function RecurringForm({
         >
           <select
             id="rule-wallet"
-            className={selectClass}
+            className={cn(selectClass, 'w-full')}
             value={walletId}
             onChange={(e) => setWalletId(e.target.value)}
           >
@@ -182,7 +180,7 @@ export function RecurringForm({
         >
           <select
             id="rule-to-wallet"
-            className={selectClass}
+            className={cn(selectClass, 'w-full')}
             value={toWalletId}
             onChange={(e) => setToWalletId(e.target.value)}
           >
@@ -200,7 +198,7 @@ export function RecurringForm({
         <Field label={m.setup_form_category()} htmlFor="rule-category">
           <select
             id="rule-category"
-            className={selectClass}
+            className={cn(selectClass, 'w-full')}
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
           >
@@ -248,7 +246,7 @@ export function RecurringForm({
           />
           <select
             aria-label={m.setup_recurring_form_unit()}
-            className={selectClass}
+            className={cn(selectClass, 'w-full')}
             value={frequencyValue}
             onChange={(e) => setFrequency(e.target.value as Frequency)}
           >

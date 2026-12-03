@@ -39,6 +39,7 @@ import {
   useActiveSpace,
   useSwitchSpace,
 } from '@/lib/queries'
+import { cn, selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import {
   createInvite,
@@ -78,9 +79,6 @@ const roleHint = (role: Role) =>
     editor: m.acct_role_editor_hint(),
     viewer: m.acct_role_viewer_hint(),
   })[role]
-
-const selectClass =
-  'h-9 rounded-md border border-input bg-card px-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm'
 
 function SpaceSettingsPage() {
   const { spaceId } = Route.useParams()
@@ -245,7 +243,7 @@ function Members({
                       },
                     })
                   }
-                  className={selectClass}
+                  className={cn(selectClass, 'px-2')}
                 >
                   {ROLES.map((role) => (
                     <option key={role} value={role}>
@@ -364,7 +362,7 @@ function Invites({
               id="invite-role"
               name="role"
               defaultValue="editor"
-              className={selectClass}
+              className={cn(selectClass, 'px-2')}
             >
               <option value="editor">{m.acct_role_editor()}</option>
               <option value="viewer">{m.acct_role_viewer()}</option>

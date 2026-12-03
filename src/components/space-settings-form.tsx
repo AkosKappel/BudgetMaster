@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CURRENCIES, type Currency } from '@/lib/currencies'
+import { selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 
 export interface SpaceSettings {
@@ -23,9 +24,6 @@ const schema = z.object({
   baseCurrency: z.enum(CURRENCIES),
   budgetMonthStartDay: z.number().int().min(1).max(28),
 })
-
-const selectClass =
-  'h-9 rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm'
 
 interface Props {
   defaults: SpaceSettings

@@ -36,7 +36,7 @@ import {
 import { formatLocale } from '@/lib/locale'
 import { currencyDigits, formatSignedMoney, parseAmount } from '@/lib/money'
 import { formOptionsQuery, importsQuery, useActiveSpace } from '@/lib/queries'
-import { cn } from '@/lib/utils'
+import { cn, selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import { readStatement } from '@/server/ai'
 import {
@@ -56,9 +56,6 @@ export const Route = createFileRoute('/_app/import')({
   head: () => ({ meta: [{ title: m.setup_import_meta_title() }] }),
   component: Import,
 })
-
-const selectClass =
-  'h-9 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm'
 
 type Mapping = ImportMapping
 
@@ -301,7 +298,7 @@ function Import() {
             </Label>
             <select
               id="import-wallet"
-              className={selectClass}
+              className={cn(selectClass, 'w-full')}
               value={walletId}
               onChange={(e) => {
                 setWalletId(e.target.value)
@@ -376,7 +373,7 @@ function Import() {
               </Label>
               <select
                 id="map-date-format"
-                className={selectClass}
+                className={cn(selectClass, 'w-full')}
                 value={mapping.dateFormat}
                 onChange={(e) =>
                   setMapping({
@@ -578,7 +575,7 @@ function ColumnSelect({
       <Label htmlFor={id}>{label}</Label>
       <select
         id={id}
-        className={selectClass}
+        className={cn(selectClass, 'w-full')}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
       >
@@ -668,7 +665,7 @@ function ReviewStep({
               </span>
               <select
                 aria-label={m.setup_import_row_category({ label })}
-                className={cn(selectClass, 'col-span-2 col-start-2')}
+                className={cn(selectClass, 'col-span-2 col-start-2 w-full')}
                 value={row.categoryId}
                 disabled={!row.include}
                 onChange={(e) =>

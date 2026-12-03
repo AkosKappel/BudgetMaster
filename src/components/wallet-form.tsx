@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CURRENCIES, type Currency } from '@/lib/currencies'
 import { currencyDigits, parseAmount, toInputAmount } from '@/lib/money'
+import { selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import type { WalletInput } from '@/server/wallets'
 
@@ -26,9 +27,6 @@ export const WALLET_TYPES: Record<
   credit_card: { label: m.setup_wallet_type_credit_card, icon: 'credit-card' },
   investment: { label: m.setup_wallet_type_investment, icon: 'coins' },
 }
-
-const selectClass =
-  'h-9 rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm'
 
 // "1 234,56" or "-200" (a card that starts with a debt) to minor units.
 function parseBalance(text: string, currency: string) {

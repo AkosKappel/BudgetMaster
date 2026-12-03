@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label'
 import { CURRENCIES, type Currency, toCurrency } from '@/lib/currencies'
 import { currencyDigits, parseAmount } from '@/lib/money'
 import { useActiveSpace, walletsQuery } from '@/lib/queries'
+import { cn, selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import { setBudget } from '@/server/budgets'
 import { updateSpaceSettings } from '@/server/space-admin'
@@ -33,9 +34,6 @@ export const Route = createFileRoute('/_app/welcome')({
   }),
   component: Welcome,
 })
-
-const selectClass =
-  'h-9 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm'
 
 function Welcome() {
   const space = useActiveSpace()
@@ -120,7 +118,7 @@ function Welcome() {
             </Label>
             <select
               id="welcome-currency"
-              className={selectClass}
+              className={cn(selectClass, 'w-full')}
               value={currency}
               onChange={(e) => setCurrency(e.target.value as Currency)}
             >
@@ -135,7 +133,7 @@ function Welcome() {
             <Label htmlFor="welcome-start">{m.shell_welcome_start_day()}</Label>
             <select
               id="welcome-start"
-              className={selectClass}
+              className={cn(selectClass, 'w-full')}
               value={startDay}
               aria-describedby="welcome-start-hint"
               onChange={(e) => setStartDay(Number(e.target.value))}

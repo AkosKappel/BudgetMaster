@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formOptionsQuery, rulesQuery, useActiveSpace } from '@/lib/queries'
+import { cn, selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import { deleteRule, saveRules } from '@/server/rules'
 
@@ -29,9 +30,6 @@ export const Route = createFileRoute('/_app/rules')({
   head: () => ({ meta: [{ title: m.setup_rules_meta_title() }] }),
   component: Rules,
 })
-
-const selectClass =
-  'h-9 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm'
 
 type RuleType = 'income' | 'expense'
 
@@ -107,7 +105,7 @@ function Rules() {
             <Label htmlFor="rule-type">{m.setup_form_type()}</Label>
             <select
               id="rule-type"
-              className={selectClass}
+              className={cn(selectClass, 'w-full')}
               value={type}
               onChange={(e) => {
                 setType(e.target.value as RuleType)
@@ -122,7 +120,7 @@ function Rules() {
             <Label htmlFor="rule-category">{m.setup_form_category()}</Label>
             <select
               id="rule-category"
-              className={selectClass}
+              className={cn(selectClass, 'w-full')}
               value={categoryId}
               required
               onChange={(e) => setCategoryId(e.target.value)}

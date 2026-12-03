@@ -28,7 +28,7 @@ import { parseQuickEntry, type QuickEntry } from '@/lib/quick-entry'
 import { addDays, localTodayIso } from '@/lib/recurrence'
 import { resizeImage } from '@/lib/resize-image'
 import { ruleFor } from '@/lib/rules'
-import { cn } from '@/lib/utils'
+import { cn, selectClass } from '@/lib/utils'
 import { uuidv7 } from '@/lib/uuid'
 import { m } from '@/paraglide/messages.js'
 import { readEntry, readReceipt } from '@/server/ai'
@@ -717,7 +717,7 @@ export function TransactionForm({ transaction, initialType, onDone }: Props) {
                         value={field.state.value}
                         onChange={(e) => field.handleChange(e.target.value)}
                         aria-describedby="paid-by-hint"
-                        className="h-10 rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
+                        className={cn(selectClass, 'h-10')}
                       >
                         <option value="">{m.txn_form_shared_money()}</option>
                         {options.members.map((member) => (
@@ -932,7 +932,7 @@ function WalletSelect({
       id={id}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-10 rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
+      className={cn(selectClass, 'h-10')}
     >
       {wallets.map((w) => (
         <option key={w.id} value={w.id}>
@@ -1048,7 +1048,7 @@ function SplitEditor({
           <li key={i} className="flex gap-2">
             <select
               aria-label={m.txn_split_part_category({ number: i + 1 })}
-              className="h-9 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
+              className={cn(selectClass, 'min-w-0 flex-1')}
               value={part.categoryId}
               onChange={(e) => update(i, { categoryId: e.target.value })}
             >

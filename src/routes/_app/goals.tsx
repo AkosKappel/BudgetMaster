@@ -28,6 +28,7 @@ import {
   toInputAmount,
 } from '@/lib/money'
 import { goalsQuery, useActiveSpace, walletsQuery } from '@/lib/queries'
+import { cn, selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import { deleteGoal, type Goal, type GoalInput, saveGoal } from '@/server/goals'
 
@@ -40,9 +41,6 @@ export const Route = createFileRoute('/_app/goals')({
   head: () => ({ meta: [{ title: m.setup_goals_meta_title() }] }),
   component: Goals,
 })
-
-const selectClass =
-  'h-9 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm'
 
 type Editor = { mode: 'create' } | { mode: 'edit'; goal: Goal }
 type GoalValues = Omit<GoalInput, 'spaceId' | 'id'>
@@ -295,7 +293,7 @@ function GoalForm({
         <Label htmlFor="goal-wallet">{m.setup_goals_saved_in()}</Label>
         <select
           id="goal-wallet"
-          className={selectClass}
+          className={cn(selectClass, 'w-full')}
           value={walletId}
           onChange={(e) => setWalletId(e.target.value)}
         >

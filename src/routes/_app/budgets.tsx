@@ -33,7 +33,7 @@ import {
   toInputAmount,
 } from '@/lib/money'
 import { budgetReportQuery, useActiveSpace } from '@/lib/queries'
-import { cn } from '@/lib/utils'
+import { cn, selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import { type BudgetReport, deleteBudget, setBudget } from '@/server/budgets'
 
@@ -413,7 +413,7 @@ function BudgetSheet({
               <select
                 id="budget-category"
                 name="category"
-                className="h-10 rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
+                className={cn(selectClass, 'h-10')}
               >
                 {parents.flatMap((p) => [
                   <option key={p.id} value={p.id}>

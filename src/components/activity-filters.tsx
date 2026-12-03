@@ -13,11 +13,8 @@ import {
   activeFilterCount,
   type TransactionFilters,
 } from '@/lib/transaction-filters'
-import { cn } from '@/lib/utils'
+import { cn, selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
-
-const selectClass =
-  'h-9 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm'
 
 const parseNumber = (value: string) =>
   value.trim() === '' || Number.isNaN(Number(value)) ? undefined : Number(value)
@@ -106,7 +103,7 @@ export function ActivityFilters({
         <Field label={m.txn_form_type()} htmlFor={`${id}-type`}>
           <select
             id={`${id}-type`}
-            className={selectClass}
+            className={cn(selectClass, 'w-full')}
             value={filters.type ?? ''}
             onChange={(e) =>
               setFilter(
@@ -124,7 +121,7 @@ export function ActivityFilters({
         <Field label={m.txn_form_category()} htmlFor={`${id}-category`}>
           <select
             id={`${id}-category`}
-            className={selectClass}
+            className={cn(selectClass, 'w-full')}
             value={filters.category ?? ''}
             onChange={(e) => setFilter('category', e.target.value)}
           >
@@ -150,7 +147,7 @@ export function ActivityFilters({
         <Field label={m.txn_form_wallet()} htmlFor={`${id}-wallet`}>
           <select
             id={`${id}-wallet`}
-            className={selectClass}
+            className={cn(selectClass, 'w-full')}
             value={filters.wallet ?? ''}
             onChange={(e) => setFilter('wallet', e.target.value)}
           >
@@ -165,7 +162,7 @@ export function ActivityFilters({
         <Field label={m.txn_filters_tag()} htmlFor={`${id}-tag`}>
           <select
             id={`${id}-tag`}
-            className={selectClass}
+            className={cn(selectClass, 'w-full')}
             value={filters.tag ?? ''}
             onChange={(e) => setFilter('tag', e.target.value)}
           >

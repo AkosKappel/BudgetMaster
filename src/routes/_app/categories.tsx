@@ -21,7 +21,7 @@ import {
 import { Label } from '@/components/ui/label'
 import { COLORS, iconFor } from '@/lib/icons'
 import { categoriesQuery, useActiveSpace } from '@/lib/queries'
-import { cn } from '@/lib/utils'
+import { cn, selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import {
   deleteCategory,
@@ -400,7 +400,7 @@ function MergeOrDelete({
         <select
           id="merge-into"
           aria-describedby="merge-into-hint"
-          className="h-9 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
+          className={cn(selectClass, 'min-w-0 flex-1')}
           value={intoId}
           onChange={(e) => setIntoId(e.target.value)}
         >
