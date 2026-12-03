@@ -17,9 +17,10 @@ export function formatMoney(
   return format.format(minor / 10 ** currencyDigits(currency))
 }
 
+// Fixed rather than read from Intl, whose answer for HUF differs between engines. Must match
+// `convert_minor` in the database (drizzle/0022_huf_has_no_minor_unit.sql).
 export const currencyDigits = (currency: string) =>
-  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-    .maximumFractionDigits ?? 2
+  currency === 'JPY' || currency === 'HUF' ? 0 : 2
 
 // Reads what people type: "12,5", "12.50", "1 234,56", "1,234.56", and sums like "12+4,50"
 // or "3*2.40" (a receipt added up in the field). Multiplication and division bind first,

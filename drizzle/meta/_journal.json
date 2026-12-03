@@ -155,6 +155,13 @@
       "when": 1792512900073,
       "tag": "0021_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796307772235,
+      "tag": "0022_huf_has_no_minor_unit",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,7 @@ test('formatMoney converts minor units by the currency exponent', () => {
   assert.equal(formatMoney(-48416, 'EUR', 'en-US'), '-€484.16')
   assert.equal(formatMoney(500, 'JPY', 'en-US'), '¥500')
   assert.equal(formatMoney(20285, 'USD', 'en-US'), '$202.85')
+  assert.equal(formatMoney(1500, 'HUF', 'en-US'), 'HUF 1,500')
 })
 
 test('formatSignedMoney uses a real minus sign', () => {
