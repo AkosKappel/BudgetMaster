@@ -27,7 +27,7 @@ export function ShortcutsHelp() {
             <div key={keys} className="contents">
               <dt>
                 <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">
-                  {keys === 'Shift+/' ? '?' : formatForDisplay(keys)}
+                  {formatForDisplay(keys)}
                 </kbd>
               </dt>
               <dd className="text-muted-foreground">{action()}</dd>
