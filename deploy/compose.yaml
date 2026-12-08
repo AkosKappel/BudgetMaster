@@ -90,7 +90,7 @@ services:
   # In front of the app: access log for the traffic dashboard and CrowdSec, maintenance
   # page (flag file maintenance/on), and the page while the app restarts.
   nginx:
-    image: nginx:1.30-alpine
+    image: nginx:1.31-alpine
     container_name: budgetmaster-prod-nginx
     restart: unless-stopped
     logging:
