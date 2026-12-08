@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:18
+    image: postgres:19
     container_name: budgetmaster-db
     restart: unless-stopped
     deploy:
@@ -12,7 +12,7 @@ services:
       POSTGRES_USER: budgetmaster
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
-      - dbdata:/var/lib/postgresql
+      - dbdata19:/var/lib/postgresql
     ports:
       - "127.0.0.1:${DB_HOST_PORT:-5436}:5432"
     healthcheck:
@@ -22,5 +22,5 @@ services:
       retries: 20
 
 volumes:
-  # PostgreSQL 18 data (postgres:18 mounts /var/lib/postgresql)
-  dbdata:
+  # PostgreSQL 19 data (postgres:19 mounts /var/lib/postgresql)
+  dbdata19:

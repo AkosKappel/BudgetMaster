@@ -33,7 +33,7 @@ A mobile-first personal finance app: record income and expenses in seconds, see 
 - [TanStack Query](https://tanstack.com/query) for server state, [Zustand](https://zustand.docs.pmnd.rs/) for client state, TanStack Form, Hotkeys and Pacer
 - [shadcn/ui](https://ui.shadcn.com/) on Tailwind CSS 4, Recharts for charts
 - [Motion](https://motion.dev/) (formerly Framer Motion) for animations
-- PostgreSQL 18 with [Drizzle ORM](https://orm.drizzle.team/)
+- PostgreSQL 19 with [Drizzle ORM](https://orm.drizzle.team/)
 - [Better Auth](https://www.better-auth.com/) for authentication
 - [Biome](https://biomejs.dev/) for linting and formatting, Playwright with axe for end-to-end tests
 
