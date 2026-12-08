@@ -68,7 +68,7 @@ import { useQuickAdd } from '@/stores/quick-add'
 
 const PALETTE_HOTKEY = 'Mod+K'
 const QUICK_ADD_HOTKEY = 'N'
-const HELP_HOTKEY = 'Shift+/'
+const HELP_HOTKEY = '?'
 
 // Shown in the shortcuts help; the sidebar toggle lives in app-nav.
 export const SHORTCUTS = [
