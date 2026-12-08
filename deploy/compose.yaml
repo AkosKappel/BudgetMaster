@@ -4,7 +4,7 @@ name: budgetmaster-prod
 
 services:
   db:
-    image: postgres:18
+    image: postgres:19
     container_name: budgetmaster-prod-db
     restart: unless-stopped
     deploy:
@@ -123,7 +123,7 @@ services:
   # Nightly compressed dump of the database into BACKUP_DIR on the host, kept for 14 days.
   # Copy that folder off the machine for protection against disk loss (H-02).
   backup:
-    image: postgres:18
+    image: postgres:19
     container_name: budgetmaster-prod-backup
     restart: unless-stopped
     deploy:
