@@ -3,12 +3,12 @@
 The live app runs from its own folder, not from this repository, so the development
 checkout can change branches, rebuild and reset its database without touching it.
 
-|                 | Development                           | Production                                                                                                                  |
-| --------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Folder          | `~/projects/BudgetMaster`             | `~/deploy/budgetmaster`                                                                                                     |
-| Compose project | `budgetmaster`                        | `budgetmaster-prod`                                                                                                         |
-| App             | `pnpm dev` on port 3000               | image from GHCR behind nginx on `127.0.0.1:8085`, public via Cloudflare Tunnel (the old Tailscale Funnel address redirects) |
-| Database        | `budgetmaster-db` on `127.0.0.1:5436` | `budgetmaster-prod-db`, no host port                                                                                        |
+|                 | Development                           | Production                                                                     |
+| --------------- | ------------------------------------- | ------------------------------------------------------------------------------ |
+| Folder          | `~/projects/BudgetMaster`             | `~/deploy/budgetmaster`                                                        |
+| Compose project | `budgetmaster`                        | `budgetmaster-prod`                                                            |
+| App             | `pnpm dev` on port 3000               | image from GHCR behind nginx on `127.0.0.1:8085`, public via Cloudflare Tunnel |
+| Database        | `budgetmaster-db` on `127.0.0.1:5436` | `budgetmaster-prod-db`, no host port                                           |
 
 ## First setup
 
@@ -18,18 +18,15 @@ checkout can change branches, rebuild and reset its database without touching it
 2. Create the folder and copy the files from this directory:
 
    ```bash
-   mkdir -p ~/deploy/budgetmaster/tailscale ~/deploy/budgetmaster/cloudflared ~/deploy/budgetmaster/maintenance ~/deploy/budgetmaster/nginx ~/logs/budgetmaster
-   cp deploy/compose.yaml deploy/compose.tailscale.yaml deploy/compose.cloudflare.yaml ~/deploy/budgetmaster/
-   cp deploy/tailscale/serve.json ~/deploy/budgetmaster/tailscale/
+   mkdir -p ~/deploy/budgetmaster/cloudflared ~/deploy/budgetmaster/maintenance ~/deploy/budgetmaster/nginx ~/logs/budgetmaster
+   cp deploy/compose.yaml deploy/compose.cloudflare.yaml ~/deploy/budgetmaster/
    cp deploy/maintenance/index.html ~/deploy/budgetmaster/maintenance/
    cp deploy/nginx/default.conf ~/deploy/budgetmaster/nginx/
    cp deploy/restore-test.sh deploy/deploy.sh scripts/smoke.ts ~/deploy/budgetmaster/
    cp deploy/.env.example ~/deploy/budgetmaster/.env
    ```
 3. Fill in `.env` (new secrets, `IMAGE_TAG` from the latest green CI run on `main`, the
-   `RESEND_API_KEY` from the development `.env`) and put the
-   Tailscale auth key into `tailscale/ts.env` (`TS_AUTHKEY=...`, the same reusable key as the
-   other apps). `chmod 600` both files.
+   `RESEND_API_KEY` from the development `.env`) and `chmod 600` it.
 4. Start it: `cd ~/deploy/budgetmaster && docker compose up -d`. The `migrate` container runs
    first; the app starts once it has finished.
 5. Check `https://budgetmaster.akoskappel.dev/api/health` and sign in with the demo.
@@ -109,5 +106,3 @@ https://budgetmaster.akoskappel.dev goes through a Cloudflare Tunnel: `compose.c
 `cloudflared` connector that forwards every request to nginx. Its token goes into
 `cloudflared/tunnel.env` (`TUNNEL_TOKEN=...`, `chmod 600`; print it with
 `cloudflared tunnel token budgetmaster` on a machine logged in to the `akoskappel.dev` zone).
-The Tailscale sidecar still serves the old `budgetmaster.tailb52c43.ts.net` address, where nginx
-answers with a 301 to the new domain.

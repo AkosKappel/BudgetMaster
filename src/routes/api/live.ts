@@ -6,7 +6,7 @@ import { spaceMember } from '@/db/schema'
 import { auth } from '@/lib/auth'
 import { onChange } from '@/server/live'
 
-// Keeps proxies (the Tailscale Funnel) from closing an idle stream.
+// Keeps proxies (the Cloudflare Tunnel) from closing an idle stream.
 const HEARTBEAT_MS = 25_000
 
 // Server-Sent Events (R-01): the id of a space whenever something in it changes, for the
