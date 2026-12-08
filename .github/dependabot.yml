@@ -49,6 +49,14 @@ updates:
         update-types:
           - version-update:semver-major
 
+  # Development (/) and production (/deploy) Compose files, so both move together.
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /deploy
+    schedule:
+      interval: weekly
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
