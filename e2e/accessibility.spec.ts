@@ -14,8 +14,8 @@ test('sign-in and sign-up pages have no axe violations', async ({ page }) => {
 })
 
 test('app pages have no axe violations', async ({ page }) => {
-  // Sixteen pages, each loaded and scanned.
-  test.setTimeout(150_000)
+  // Eighteen pages, each loaded and scanned.
+  test.setTimeout(170_000)
   await startDemo(page)
   for (const [path, heading] of [
     ['/', /Over budget by|Left to spend|Spent since/],
@@ -42,6 +42,13 @@ test('app pages have no axe violations', async ({ page }) => {
     ).toBeVisible()
     await expectNoAxeViolations(page)
   }
+  // A space's own page, with its members and recent changes.
+  await page.goto('/spaces')
+  await page.getByRole('link', { name: /Personal/ }).click()
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Personal/ }),
+  ).toBeVisible()
+  await expectNoAxeViolations(page)
 })
 
 test('open sheets and panels have no axe violations', async ({ page }) => {
@@ -123,6 +130,9 @@ test('public pages have no axe violations', async ({ page }) => {
     ['/terms', 'Terms of use'],
     ['/security', 'Security'],
     ['/two-factor', 'Two-step sign-in'],
+    ['/forgot-password', 'Forgot password'],
+    // Without a token the reset link reads as expired.
+    ['/reset-password', 'Link expired'],
   ] as const) {
     await page.goto(path)
     await expect(
