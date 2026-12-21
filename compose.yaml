@@ -1,7 +1,7 @@
 services:
   db:
     image: postgres:19
-    container_name: budgetmaster-db
+    container_name: budgetmaster-dev-db
     restart: unless-stopped
     deploy:
       resources:
