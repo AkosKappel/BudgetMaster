@@ -111,7 +111,9 @@ export const auth = betterAuth({
   },
   databaseHooks: {
     user: {
+      update: { before: async (user) => ({ data: withShortName(user) }) },
       create: {
+        before: async (user) => ({ data: withShortName(user) }),
         after: async (user) => {
           if (user.isAnonymous) {
             await createDemoSpace(user.id)
@@ -139,6 +141,7 @@ export const auth = betterAuth({
     customRules: {
       '/sign-in/anonymous': { window: 3600, max: 5 },
       // Each one sends an email.
+      '/sign-up/email': { window: 3600, max: 5 },
       '/request-password-reset': { window: 3600, max: 5 },
       '/send-verification-email': { window: 3600, max: 5 },
       // Six digits are guessable without a limit.
@@ -160,6 +163,10 @@ export const auth = betterAuth({
     tanstackStartCookies(),
   ],
 })
+
+// The name goes into emails to other people, so it has no room for a message of its own.
+const withShortName = <T extends { name?: string }>(user: T) =>
+  user.name ? { ...user, name: user.name.slice(0, 60) } : user
 
 // Deleting an account removes the spaces only that user belongs to. A shared space it is
 // the last owner of must get another owner first, or its members would be left without one.
