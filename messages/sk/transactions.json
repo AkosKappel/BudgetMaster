@@ -117,6 +117,7 @@
   "txn_ai_not_set_up": "AI funkcie nie sú na tomto serveri nastavené.",
   "txn_ai_switch_on": "Najprv zapni AI funkcie v Nastaveniach.",
   "txn_ai_needs_account": "Na AI funkcie si vytvor účet.",
+  "txn_ai_confirm_email": "Ak chceš používať AI funkcie, potvrď v Nastaveniach svoju e-mailovú adresu.",
   "txn_ai_not_receipt": "Toto nevyzerá ako bloček.",
   "txn_ai_daily_limit": "Na dnes už bolo dosť požiadaviek na AI. Skús to zajtra.",
   "txn_ai_ask": "Opýtať sa Claude",

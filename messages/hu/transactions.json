@@ -117,6 +117,7 @@
   "txn_ai_not_set_up": "Az AI-funkciók nincsenek beállítva ezen a szerveren.",
   "txn_ai_switch_on": "Előbb kapcsold be az AI-funkciókat a Beállításokban.",
   "txn_ai_needs_account": "Az AI-funkciókhoz hozz létre fiókot.",
+  "txn_ai_confirm_email": "Az AI-funkciókhoz erősítsd meg az e-mail-címedet a Beállításokban.",
   "txn_ai_not_receipt": "Ez nem tűnik blokknak.",
   "txn_ai_daily_limit": "Mára elég volt az AI-kérésekből. Próbáld újra holnap.",
   "txn_ai_ask": "Kérdezd Claude-ot",

@@ -156,6 +156,7 @@ function AiFeatures() {
         <input
           type="checkbox"
           checked={enabled}
+          disabled={!user.emailVerified && !enabled}
           onChange={(e) => change(e.target.checked)}
           className="mt-0.5"
         />
@@ -164,6 +165,9 @@ function AiFeatures() {
           <span className="block text-muted-foreground">
             {m.shell_settings_ai_receipts_hint()}
           </span>
+          {!user.emailVerified && (
+            <span className="block">{m.txn_ai_confirm_email()}</span>
+          )}
         </span>
       </label>
     </fieldset>

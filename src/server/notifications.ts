@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { db } from '@/db'
 import { notificationPreference, pushSubscription } from '@/db/schema'
 import { env } from '@/env'
+import { isPushEndpoint } from '@/lib/push-endpoint'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { authMiddleware } from '@/server/auth'
@@ -59,7 +60,7 @@ export const setNotificationPreferences = createServerFn({ method: 'POST' })
   })
 
 const subscriptionInput = z.object({
-  endpoint: z.url().max(2000),
+  endpoint: z.string().max(2000).refine(isPushEndpoint),
   keys: z.object({
     p256dh: z.string().min(1).max(200),
     auth: z.string().min(1).max(100),
