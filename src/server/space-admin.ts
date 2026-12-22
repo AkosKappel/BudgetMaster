@@ -1,12 +1,13 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createServerFn } from '@tanstack/react-start'
 import { setCookie } from '@tanstack/react-start/server'
-import { and, asc, count, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, isNull, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, type Tx } from '@/db'
 import {
   activityEvent,
+  rateLimit,
   space,
   spaceInvite,
   spaceMember,
@@ -151,6 +152,31 @@ export const getSpaceDetails = createServerFn({ method: 'GET' })
     }
   })
 
+// Counts the invite emails a user sends within an hour from the first one. Kept next to
+// Better Auth's own limits, not counted from the invites, which the owner can delete.
+// Better Auth prunes rows older than its longest window, an hour in src/lib/auth.ts.
+async function countInviteEmail(userId: string) {
+  const now = Date.now()
+  const expired = sql`${rateLimit.lastRequest} <= ${now - 3_600_000}`
+  const [{ sent }] = await db
+    .insert(rateLimit)
+    .values({
+      id: randomUUID(),
+      key: `invite-email:${userId}`,
+      count: 1,
+      lastRequest: now,
+    })
+    .onConflictDoUpdate({
+      target: rateLimit.key,
+      set: {
+        count: sql`case when ${expired} then 1 else ${rateLimit.count} + 1 end`,
+        lastRequest: sql`case when ${expired} then ${now} else ${rateLimit.lastRequest} end`,
+      },
+    })
+    .returning({ sent: rateLimit.count })
+  return sent
+}
+
 // Returns the token once; only its hash is stored. A new invite for the same email
 // replaces the pending one, which also works as "send a new link".
 export const createInvite = createServerFn({ method: 'POST' })
@@ -176,15 +202,6 @@ export const createInvite = createServerFn({ method: 'POST' })
       // accounts send it, and only a few an hour.
       if (context.user.isAnonymous || !context.user.emailVerified)
         throw new Error(m.acct_invite_verify_email())
-      const recent = await db.$count(
-        spaceInvite,
-        and(
-          eq(spaceInvite.invitedBy, context.user.id),
-          gt(spaceInvite.createdAt, new Date(Date.now() - 3_600_000)),
-        ),
-      )
-      if (recent >= INVITE_EMAILS_PER_HOUR)
-        throw new Error(m.acct_invite_rate_limited())
     }
     const [existing] = await db
       .select({ id: user.id })
@@ -197,6 +214,11 @@ export const createInvite = createServerFn({ method: 'POST' })
         ),
       )
     if (existing) throw new Error(m.acct_invite_already_member())
+    if (
+      data.sendEmail &&
+      (await countInviteEmail(context.user.id)) > INVITE_EMAILS_PER_HOUR
+    )
+      throw new Error(m.acct_invite_rate_limited())
 
     const token = randomBytes(32).toString('base64url')
     await db.transaction(async (tx) => {
