@@ -75,6 +75,8 @@
   "setup_rules_choose_expense_category": "Choose an expense category for \"{match}\".",
   "setup_recurring_end_before_start": "The end date must be after the start date.",
   "setup_recurring_not_found": "Recurring payment not found.",
+  "setup_recurring_too_many_due": "That is too many missed payments to add at once. Choose a later first payment.",
+  "setup_date_out_of_range": "Choose a date between 1970 and 2100.",
   "setup_goals_wallet_not_in_space": "Choose a wallet of this space.",
   "setup_goals_duplicate": "There is already a goal \"{name}\".",
   "setup_import_choose_wallet": "Choose a wallet.",

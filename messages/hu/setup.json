@@ -75,6 +75,8 @@
   "setup_rules_choose_expense_category": "Válassz kiadási kategóriát ehhez: „{match}”.",
   "setup_recurring_end_before_start": "A záró dátum nem lehet a kezdő dátum előtt.",
   "setup_recurring_not_found": "A rendszeres fizetés nem található.",
+  "setup_recurring_too_many_due": "Ez túl sok elmaradt fizetés egyszerre. Válassz későbbi első fizetést.",
+  "setup_date_out_of_range": "Válassz dátumot 1970 és 2100 között.",
   "setup_goals_wallet_not_in_space": "Ennek a kasszának egy számláját válaszd.",
   "setup_goals_duplicate": "Már van „{name}” nevű cél.",
   "setup_import_choose_wallet": "Válassz számlát.",

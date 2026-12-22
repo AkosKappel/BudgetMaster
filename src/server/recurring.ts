@@ -14,7 +14,14 @@ import { z } from 'zod'
 
 import { db } from '@/db'
 import { frequency, recurringRule, transaction, wallet } from '@/db/schema'
-import { addDays, addMonths, nextOccurrence } from '@/lib/recurrence'
+import { ledgerDate } from '@/lib/ledger-date'
+import {
+  addDays,
+  addMonths,
+  isCatchUpTooLong,
+  nextOccurrence,
+  type Schedule,
+} from '@/lib/recurrence'
 import { findSubscriptions, yearlyCost } from '@/lib/subscriptions'
 import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
@@ -133,10 +140,18 @@ const ruleInput = spaceInput.extend({
   note: optionalText(2000),
   frequency: z.enum(frequency.enumValues),
   interval: z.int().min(1).max(365),
-  startDate: z.iso.date(),
-  endDate: z.iso.date().nullable(),
+  startDate: ledgerDate,
+  endDate: ledgerDate.nullable(),
 })
 export type RecurringRuleInput = z.input<typeof ruleInput>
+
+// The next date to book, refused when that means booking years of daily payments at once.
+function firstDue(schedule: Schedule, after: string) {
+  const nextDate = nextOccurrence(schedule, after)
+  if (isCatchUpTooLong(schedule, nextDate, currentDay()))
+    throw new Error(m.setup_recurring_too_many_due())
+  return nextDate
+}
 
 // A new rule starts at its start date, so payments due up to today are created at once.
 // An edited rule continues after the last payment it already made, so changing the
@@ -167,7 +182,7 @@ export const saveRecurringRule = createServerFn({ method: 'POST' })
       await db.insert(recurringRule).values({
         ...values,
         spaceId: space.id,
-        nextDate: nextOccurrence(data, start),
+        nextDate: firstDue(data, start),
       })
     } else {
       const id = data.id
@@ -195,7 +210,7 @@ export const saveRecurringRule = createServerFn({ method: 'POST' })
         ].reduce<string>((a, b) => (b && b > a ? b : a), start)
         await tx
           .update(recurringRule)
-          .set({ ...values, nextDate: nextOccurrence(data, after) })
+          .set({ ...values, nextDate: firstDue(data, after) })
           .where(eq(recurringRule.id, id))
       })
     }

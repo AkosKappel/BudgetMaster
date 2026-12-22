@@ -61,6 +61,20 @@ export function occurrencesUntil(schedule: Schedule, until: string): string[] {
   }
 }
 
+// How many missed payments saving a rule may book at once, about five years of daily ones.
+const MAX_CATCH_UP = 2000
+
+// Whether booking everything due from `nextDate` up to `today` is too much for one rule.
+export function isCatchUpTooLong(
+  schedule: Schedule,
+  nextDate: string | null,
+  today: string,
+): boolean {
+  if (nextDate === null) return false
+  const due = occurrencesUntil(schedule, today).filter((d) => d >= nextDate)
+  return due.length > MAX_CATCH_UP
+}
+
 // The first occurrence after `after`, or null when the schedule has ended by then.
 export function nextOccurrence(
   schedule: Schedule,

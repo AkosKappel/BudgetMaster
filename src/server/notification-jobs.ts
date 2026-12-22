@@ -74,7 +74,21 @@ async function bookDueRecurring(today: string) {
     .where(
       and(eq(recurringRule.paused, false), lte(recurringRule.nextDate, today)),
     )
-  for (const { spaceId } of spaces) await createDueTransactions(spaceId, today)
+  for (const { spaceId } of spaces) {
+    // One space that fails must not stop the others, or the reminders after them.
+    try {
+      await createDueTransactions(spaceId, today)
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          msg: 'booking recurring payments failed',
+          spaceId,
+          error: String(error),
+        }),
+      )
+    }
+  }
 }
 
 const localeOf = (value: string): Locale => (isLocale(value) ? value : 'en')

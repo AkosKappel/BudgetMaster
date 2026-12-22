@@ -79,6 +79,8 @@
   "setup_rules_choose_expense_category": "Vyber výdavkovú kategóriu pre „{match}“.",
   "setup_recurring_end_before_start": "Dátum konca musí byť po dátume začiatku.",
   "setup_recurring_not_found": "Pravidelná platba sa nenašla.",
+  "setup_recurring_too_many_due": "To je priveľa zmeškaných platieb naraz. Vyberte neskorší dátum prvej platby.",
+  "setup_date_out_of_range": "Vyberte dátum medzi rokmi 1970 a 2100.",
   "setup_goals_wallet_not_in_space": "Vyber účet z tejto kasy.",
   "setup_goals_duplicate": "Cieľ „{name}“ už existuje.",
   "setup_import_choose_wallet": "Vyber účet.",

@@ -35,9 +35,10 @@ export async function createDueTransactions(spaceId: string, today: string) {
       const dates = occurrencesUntil(rule, today).filter(
         (date) => rule.nextDate !== null && date >= rule.nextDate,
       )
-      if (dates.length) {
+      // In parts: Postgres takes at most 65,534 parameters in one statement.
+      for (let i = 0; i < dates.length; i += 500) {
         await tx.insert(transaction).values(
-          dates.map((date) => ({
+          dates.slice(i, i + 500).map((date) => ({
             spaceId,
             date,
             type: rule.type,

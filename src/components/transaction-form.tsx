@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { iconFor } from '@/lib/icons'
+import { isInDateRange } from '@/lib/ledger-date'
 import {
   currencyDigits,
   formatMoney,
@@ -83,7 +84,9 @@ const formSchema = z
     walletId: z.string().min(1, { error: () => m.txn_form_choose_wallet() }),
     toWalletId: z.string(),
     toAmount: z.string(),
-    date: z.iso.date({ error: () => m.txn_form_choose_date() }),
+    date: z.iso
+      .date({ error: () => m.txn_form_choose_date() })
+      .refine(isInDateRange, { error: () => m.setup_date_out_of_range() }),
     note: z.string().max(2000),
     tagIds: z.array(z.string()),
     paidBy: z.string(),

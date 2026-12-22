@@ -6,6 +6,7 @@ import { categoryOrder } from '@/components/transaction-form'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { isInDateRange } from '@/lib/ledger-date'
 import { currencyDigits, parseAmount, toInputAmount } from '@/lib/money'
 import { formOptionsQuery } from '@/lib/queries'
 import { describeSchedule } from '@/lib/recurrence'
@@ -82,6 +83,8 @@ export function RecurringForm({
       return setLocalError(m.setup_recurring_form_choose_to_wallet())
     if (type !== 'transfer' && !categoryId)
       return setLocalError(m.setup_recurring_form_choose_category())
+    if (![startDate, endDate || startDate].every(isInDateRange))
+      return setLocalError(m.setup_date_out_of_range())
     setLocalError(null)
     onSubmit({
       type,

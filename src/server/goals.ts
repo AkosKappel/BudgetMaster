@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { db } from '@/db'
 import { savingsGoal, wallet } from '@/db/schema'
 import { goalProgress } from '@/lib/goals'
+import { ledgerDate } from '@/lib/ledger-date'
 import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
@@ -68,7 +69,7 @@ const goalInput = spaceInput.extend({
     .max(60),
   walletId: z.uuid(),
   targetAmount: z.int().positive().max(Number.MAX_SAFE_INTEGER),
-  targetDate: z.iso.date().nullable(),
+  targetDate: ledgerDate.nullable(),
 })
 export type GoalInput = z.input<typeof goalInput>
 

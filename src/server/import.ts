@@ -21,6 +21,7 @@ import {
   wallet,
 } from '@/db/schema'
 import { headerKey, importMappingSchema } from '@/lib/import'
+import { ledgerDate } from '@/lib/ledger-date'
 import { addDays } from '@/lib/recurrence'
 import { ruleFor } from '@/lib/rules'
 import { m } from '@/paraglide/messages.js'
@@ -68,7 +69,7 @@ async function requireWallet(
 }
 
 const stagedRow = z.object({
-  date: z.iso.date(),
+  date: ledgerDate,
   // Signed minor units: negative is money going out.
   amount: z
     .int()

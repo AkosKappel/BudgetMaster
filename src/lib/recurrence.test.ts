@@ -6,6 +6,7 @@ import {
   budgetPeriod,
   describeSchedule,
   type Frequency,
+  isCatchUpTooLong,
   lastPeriods,
   nextOccurrence,
   nthOccurrence,
@@ -44,6 +45,26 @@ test('weekly rules respect the interval', () => {
     '2026-10-15',
     '2026-10-29',
   ])
+})
+
+test('a rule cannot book more than 2000 missed payments', () => {
+  const daily = {
+    startDate: '2010-01-01',
+    frequency: 'daily',
+    interval: 1,
+  } as const
+  assert.equal(isCatchUpTooLong(daily, '2010-01-01', '2026-10-01'), true)
+  // Only what is still to be booked counts, so a rule that has run for years stays editable.
+  assert.equal(isCatchUpTooLong(daily, '2026-09-30', '2026-10-01'), false)
+  assert.equal(isCatchUpTooLong(daily, null, '2026-10-01'), false)
+  assert.equal(
+    isCatchUpTooLong(
+      { ...daily, frequency: 'monthly' },
+      '2010-01-01',
+      '2026-10-01',
+    ),
+    false,
+  )
 })
 
 test('yearly rules on Feb 29 fall back to Feb 28', () => {

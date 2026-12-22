@@ -50,6 +50,35 @@ test('a recurring payment records what is due, once, and can be paused', async (
   await expect(gym).toContainText('Paused')
 })
 
+test('a first payment far in the past is refused', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/recurring')
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByLabel(/Amount in/).fill('3')
+  await sheet.getByLabel('Category').selectOption({ label: 'Health' })
+  await sheet.getByLabel(/Paid to/).fill('E2E Daily')
+  await sheet.getByLabel('Unit').selectOption('daily')
+  const create = sheet.getByRole('button', { name: 'Create recurring payment' })
+
+  await sheet.getByLabel('First payment').fill('2010-01-01')
+  await create.click()
+  await expect(page.getByText(/too many missed payments/)).toBeVisible()
+
+  await sheet.getByLabel('First payment').fill('0202-01-01')
+  await create.click()
+  await expect(page.getByText(/between 1970 and 2100/)).toBeVisible()
+
+  // The space still opens, and three years of daily payments are booked in one go.
+  await sheet.getByLabel('First payment').fill(monthsAgo(36))
+  await create.click()
+  await expect(page.getByText('Recurring payment created')).toBeVisible()
+  await page.goto('/activity?q=E2E%20Daily')
+  await expect(
+    page.getByRole('button', { name: /E2E Daily/ }).first(),
+  ).toBeVisible()
+})
+
 test('a payment entered by hand every month is offered as a recurring rule', async ({
   page,
 }) => {
