@@ -1,6 +1,7 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { Guilloche } from '@/components/guilloche'
@@ -98,6 +99,22 @@ export function useSignOut() {
     queryClient.clear()
     await navigate({ to: '/sign-in', search: { redirect } })
   }
+}
+
+// Sends the "confirm your email" link again; opening it leads to `callbackURL`.
+export function useConfirmationEmail(email: string, callbackURL: string) {
+  const [sending, setSending] = useState(false)
+  const send = async () => {
+    setSending(true)
+    const { error } = await authClient.sendVerificationEmail({
+      email,
+      callbackURL,
+    })
+    setSending(false)
+    if (error) toast.error(error.message ?? m.acct_security_email_error())
+    else toast.success(m.acct_security_email_sent({ email }))
+  }
+  return { send, sending }
 }
 
 // Social sign-in buttons for the providers the server has an OAuth client for. The browser

@@ -301,6 +301,8 @@ export const getInvite = createServerFn({ method: 'GET' })
     if (invite.email !== context.user.email.toLowerCase()) {
       return { status: 'wrong-account' as const, ...details }
     }
+    if (!context.user.emailVerified)
+      return { status: 'unconfirmed' as const, ...details }
     return { status: 'ok' as const, ...details }
   })
 
@@ -314,6 +316,10 @@ export const acceptInvite = createServerFn({ method: 'POST' })
     }
     if (invite.email !== context.user.email.toLowerCase()) {
       throw new Error(m.acct_invite_wrong_email({ email: invite.email }))
+    }
+    // Anyone can sign up with someone else's address, so holding the link is not enough.
+    if (!context.user.emailVerified) {
+      throw new Error(m.acct_invite_confirm_email({ email: invite.email }))
     }
     await db.transaction(async (tx) => {
       // Marking it accepted first makes a double click harmless.

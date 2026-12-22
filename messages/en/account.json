@@ -168,6 +168,7 @@
   "acct_invite_used": "This invite has already been used.",
   "acct_invite_expired_message": "This invite has expired. Ask for a new link.",
   "acct_invite_wrong_account": "This invite is for {email}, but you are signed in as {current}.",
+  "acct_invite_confirm_email": "Confirm {email} first, then you can join. Open the link in the confirmation email, or send a new one.",
   "acct_invite_not_found": "Invite not found",
   "acct_invite_heading": "{name} invited you to {space}",
   "acct_invite_someone": "Someone",

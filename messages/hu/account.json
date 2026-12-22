@@ -154,6 +154,7 @@
   "acct_invite_used": "Ezt a meghívót már felhasználták.",
   "acct_invite_expired_message": "Ez a meghívó lejárt. Kérj új linket.",
   "acct_invite_wrong_account": "Ez a meghívó a(z) {email} címre szól, de te ezzel vagy bejelentkezve: {current}.",
+  "acct_invite_confirm_email": "Előbb erősítsd meg ezt a címet: {email}, utána csatlakozhatsz. Nyisd meg a megerősítő e-mailben lévő linket, vagy küldj újat.",
   "acct_invite_not_found": "A meghívó nem található",
   "acct_invite_heading": "{name} meghívott ide: {space}",
   "acct_invite_someone": "Valaki",

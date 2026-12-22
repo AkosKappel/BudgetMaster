@@ -7,7 +7,11 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Users } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { FormError, useSignOut } from '@/components/auth-page'
+import {
+  FormError,
+  useConfirmationEmail,
+  useSignOut,
+} from '@/components/auth-page'
 import { Button } from '@/components/ui/button'
 import { inviteQuery, spacesQuery } from '@/lib/queries'
 import { m } from '@/paraglide/messages.js'
@@ -29,6 +33,8 @@ function InvitePage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const signOut = useSignOut()
+  // The link in the email comes back to this page.
+  const confirmation = useConfirmationEmail(user.email, `/invite/${token}`)
 
   const accept = useMutation({
     mutationFn: acceptInvite,
@@ -57,6 +63,7 @@ function InvitePage() {
             current: user.email,
           })
         : null,
+    unconfirmed: m.acct_invite_confirm_email({ email: user.email }),
   }[invite.status]
 
   return (
@@ -106,6 +113,15 @@ function InvitePage() {
         {invite.status === 'wrong-account' && (
           <Button size="lg" onClick={() => signOut(`/invite/${token}`)}>
             {m.acct_invite_sign_in_as({ email: invite.email })}
+          </Button>
+        )}
+        {invite.status === 'unconfirmed' && (
+          <Button
+            size="lg"
+            disabled={confirmation.sending}
+            onClick={confirmation.send}
+          >
+            {m.acct_security_send_confirmation()}
           </Button>
         )}
         <Button size="lg" variant="outline" asChild>

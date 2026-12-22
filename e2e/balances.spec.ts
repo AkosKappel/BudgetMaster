@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { startDemo } from './helpers'
+import { confirmEmail, expectNoAxeViolations, startDemo } from './helpers'
 
 test('an expense paid by one member shows who owes whom, and can be settled', async ({
   page,
@@ -22,15 +22,27 @@ test('an expense paid by one member shows who owes whom, and can be settled', as
   // The flatmate signs up and joins.
   const other = await browser.newContext()
   const flatmate = await other.newPage()
-  await flatmate.goto('/sign-up')
+  const invitePath = new URL(link).pathname
+  await flatmate.goto(
+    `/sign-up?${new URLSearchParams({ redirect: invitePath })}`,
+  )
   await flatmate.getByLabel('Name').fill('Flatmate')
   await flatmate.getByLabel('Email').fill(email)
   await flatmate
     .getByLabel('Password', { exact: true })
     .fill('a-long-password-1')
   await flatmate.getByRole('button', { name: /create account/i }).click()
-  await expect(flatmate.getByRole('heading', { name: 'Welcome' })).toBeVisible()
-  await flatmate.goto(new URL(link).pathname)
+  // The account exists, but the address is not confirmed yet.
+  await expect(
+    flatmate.getByText(`Confirm ${email} first, then you can join.`),
+  ).toBeVisible()
+  await expect(flatmate.getByRole('button', { name: /^Join/ })).toHaveCount(0)
+  await flatmate
+    .getByRole('button', { name: 'Send confirmation email' })
+    .click()
+  await expect(flatmate.getByText(/Confirmation email sent/)).toBeVisible()
+  await expectNoAxeViolations(flatmate)
+  await confirmEmail(flatmate, email, invitePath)
   await flatmate.getByRole('button', { name: 'Join E2E Split' }).click()
   await expect(flatmate).not.toHaveURL(/\/invite\//)
   await other.close()

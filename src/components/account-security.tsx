@@ -4,7 +4,11 @@ import { KeyRound, MailWarning, Monitor, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-import { FormError, SOCIAL_PROVIDERS } from '@/components/auth-page'
+import {
+  FormError,
+  SOCIAL_PROVIDERS,
+  useConfirmationEmail,
+} from '@/components/auth-page'
 import { PasswordInput } from '@/components/password-input'
 import { QrCode } from '@/components/qr-code'
 import { Button } from '@/components/ui/button'
@@ -20,19 +24,8 @@ import { signOutDevice } from '@/server/devices'
 // Email confirmation and password change. Demo accounts have neither.
 export function AccountSecurity() {
   const { user } = useRouteContext({ from: '/_app' })
-  const [sending, setSending] = useState(false)
+  const confirmation = useConfirmationEmail(user.email, '/settings')
   if (user.demoExpiresAt) return null
-
-  const resend = async () => {
-    setSending(true)
-    const { error } = await authClient.sendVerificationEmail({
-      email: user.email,
-      callbackURL: '/settings',
-    })
-    setSending(false)
-    if (error) toast.error(error.message ?? m.acct_security_email_error())
-    else toast.success(m.acct_security_email_sent({ email: user.email }))
-  }
 
   return (
     <section aria-labelledby="security" className="flex flex-col gap-3">
@@ -51,8 +44,8 @@ export function AccountSecurity() {
           <Button
             variant="outline"
             size="sm"
-            disabled={sending}
-            onClick={resend}
+            disabled={confirmation.sending}
+            onClick={confirmation.send}
           >
             {m.acct_security_send_confirmation()}
           </Button>

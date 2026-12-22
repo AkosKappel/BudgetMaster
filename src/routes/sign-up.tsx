@@ -51,6 +51,8 @@ function SignUp() {
               name: String(form.get('name')),
               email: String(form.get('email')),
               password: String(form.get('password')),
+              // The confirmation email leads back here too, e.g. to an invite.
+              callbackURL: search.redirect,
             }),
           )
         }}

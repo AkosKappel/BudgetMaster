@@ -156,6 +156,7 @@
   "acct_invite_used": "Táto pozvánka už bola použitá.",
   "acct_invite_expired_message": "Platnosť tejto pozvánky vypršala. Požiadaj o nový odkaz.",
   "acct_invite_wrong_account": "Táto pozvánka je pre {email}, ale si prihlásený ako {current}.",
+  "acct_invite_confirm_email": "Najprv potvrď adresu {email}, potom sa môžeš pridať. Otvor odkaz v potvrdzovacom e-maile alebo si pošli nový.",
   "acct_invite_not_found": "Pozvánka sa nenašla",
   "acct_invite_heading": "{name} ťa pozval do kasy {space}",
   "acct_invite_someone": "Niekto",
