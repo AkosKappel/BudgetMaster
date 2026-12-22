@@ -21,7 +21,6 @@ import {
   recurringRule,
   space,
   spaceMember,
-  transaction,
   user,
   wallet,
 } from '@/db/schema'
@@ -32,6 +31,7 @@ import { formatMoney } from '@/lib/money'
 import { addDays } from '@/lib/recurrence'
 import { m } from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
+import { categoryLines } from '@/server/category-lines'
 import { sumConverted } from '@/server/convert'
 import { ensureExchangeRates } from '@/server/exchange-rates'
 import { createDueTransactions } from '@/server/recurring-due'
@@ -243,22 +243,22 @@ async function sendWeeklyDigests(today: string) {
     const lines: string[] = []
     for (const s of spaces) {
       const inBase = sumConverted(
-        transaction.amount,
+        categoryLines.amount,
         wallet.currency,
         s.currency,
-        transaction.date,
+        categoryLines.date,
       )
       const byCategory = await db
         .select({ name: category.name, total: inBase })
-        .from(transaction)
-        .innerJoin(wallet, eq(wallet.id, transaction.walletId))
-        .leftJoin(category, eq(category.id, transaction.categoryId))
+        .from(categoryLines)
+        .innerJoin(wallet, eq(wallet.id, categoryLines.walletId))
+        .leftJoin(category, eq(category.id, categoryLines.categoryId))
         .where(
           and(
-            eq(transaction.spaceId, s.id),
-            eq(transaction.type, 'expense'),
-            gte(transaction.date, from),
-            lt(transaction.date, today),
+            eq(categoryLines.spaceId, s.id),
+            eq(categoryLines.type, 'expense'),
+            gte(categoryLines.date, from),
+            lt(categoryLines.date, today),
           ),
         )
         .groupBy(category.name)
@@ -314,7 +314,8 @@ async function sendWeeklyDigests(today: string) {
         )
     }
 
-    await sendDigest(email, locale, lines)
+    // Not sent (an outage, a full quota): the next run tries again.
+    if (!(await sendDigest(email, locale, lines))) continue
     await db
       .update(notificationPreference)
       .set({ digestOn: today })

@@ -3,33 +3,35 @@ import { env } from '@/env'
 // Server-only. Sends a transactional email through the Resend API (a single fetch, no SDK).
 // Without RESEND_API_KEY the message goes to the console instead, so sign-up and password
 // reset work in development and CI; production never logs links (they contain tokens).
+// Never throws: returns whether the message went out, and the reason goes to the log.
 export async function sendEmail(message: {
   to: string
   subject: string
   text: string
   html: string
-}) {
+}): Promise<boolean> {
   if (!env.RESEND_API_KEY) {
     if (process.env.NODE_ENV === 'production') {
       console.error(
         JSON.stringify({ email: 'not sent: RESEND_API_KEY is missing' }),
       )
-    } else {
-      console.info(
-        `[email] to ${message.to}: ${message.subject}\n${message.text}`,
-      )
+      return false
     }
-    return
+    console.info(
+      `[email] to ${message.to}: ${message.subject}\n${message.text}`,
+    )
+    return true
   }
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ from: env.EMAIL_FROM, ...message }),
-  })
-  if (!response.ok) {
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ from: env.EMAIL_FROM, ...message }),
+    })
+    if (response.ok) return true
     // The body names the problem (unverified domain, bad key) without the message content.
     console.error(
       JSON.stringify({
@@ -38,7 +40,10 @@ export async function sendEmail(message: {
         reason: (await response.text()).slice(0, 300),
       }),
     )
+  } catch (error) {
+    console.error(JSON.stringify({ email: 'not sent', reason: String(error) }))
   }
+  return false
 }
 
 const escapeHtml = (text: string) =>

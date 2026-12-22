@@ -326,8 +326,10 @@ export const createInvite = createServerFn({ method: 'POST' })
         expiresAt: new Date(Date.now() + INVITE_DAYS * 86_400_000),
       })
     })
+    // If it does not go out, the owner still gets the link to send it another way.
+    let emailed = false
     if (data.sendEmail) {
-      await linkEmail({
+      emailed = await linkEmail({
         to: data.email,
         subject: m.acct_invite_email_subject({
           name: context.user.name,
@@ -351,7 +353,7 @@ export const createInvite = createServerFn({ method: 'POST' })
         }),
       })
     }
-    return { token, emailed: data.sendEmail }
+    return { token, emailed }
   })
 
 export const revokeInvite = createServerFn({ method: 'POST' })
