@@ -53,6 +53,11 @@ test('parseAmount adds up sums typed into the field', () => {
   assert.equal(parseAmount('3×2,40 + 1'), 820)
   assert.equal(parseAmount('20−5.25'), 1475)
   assert.equal(parseAmount('100/3'), 3333)
+  // Fuel: a price with three decimals times litres, in either order.
+  assert.equal(parseAmount('1.459*30'), 4377)
+  assert.equal(parseAmount('30*1,459'), 4377)
+  assert.equal(parseAmount('1,234.56*2'), 246912)
+  assert.equal(parseAmount('2.5*3', 0), 8)
   assert.equal(parseAmount('1,234.56+0.44'), 123500)
   assert.equal(parseAmount('10/0'), null)
   assert.equal(parseAmount('5-10'), null)

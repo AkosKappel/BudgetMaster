@@ -44,8 +44,8 @@ export const currencyDigits = (currency: string) =>
   currency === 'JPY' || currency === 'HUF' ? 0 : 2
 
 // Reads what people type: "12,5", "12.50", "1 234,56", "1,234.56", and sums like "12+4,50"
-// or "3*2.40" (a receipt added up in the field). Multiplication and division bind first,
-// and their right side is a plain factor. Returns minor units, or null when the input is not
+// or "3*2.40" (a receipt added up in the field). Multiplication and division bind first, and
+// their numbers are plain factors with up to six decimals ("1.459*30"). Returns minor units, or null when the input is not
 // an amount, divides by zero or comes out below zero.
 export function parseAmount(input: string, digits = 2): number | null {
   const expression = input
@@ -58,7 +58,8 @@ export function parseAmount(input: string, digits = 2): number | null {
   let total = 0
   let sign = 1
   for (let i = 0; i < tokens.length; i += 2) {
-    let term = parseNumber(tokens[i], digits)
+    const isProduct = tokens[i + 1] === '*' || tokens[i + 1] === '/'
+    let term = parseNumber(tokens[i], isProduct ? 6 : digits)
     if (term === null) return null
     while (tokens[i + 1] === '*' || tokens[i + 1] === '/') {
       const factor = parseNumber(tokens[i + 2] ?? '', 6)
@@ -68,7 +69,7 @@ export function parseAmount(input: string, digits = 2): number | null {
         tokens[i + 1] === '*' ? (term * factor) / 1e6 : (term * 1e6) / factor
       i += 2
     }
-    total += sign * term
+    total += sign * (isProduct ? (term * 10 ** digits) / 1e6 : term)
     sign = tokens[i + 1] === '-' ? -1 : 1
   }
   const minor = Math.round(total)
