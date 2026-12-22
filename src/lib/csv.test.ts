@@ -14,3 +14,10 @@ test('toCsv quotes only what needs quoting', () => {
     'date,payee,amount\r\n2026-10-18,"Tesco, Main St",12.5\r\n2026-10-17,"Say ""hi""",\r\n2026-10-16,"two\nlines",-3',
   )
 })
+
+test('toCsv keeps text from running as a formula', () => {
+  assert.equal(
+    toCsv([['=HYPERLINK("http://x")', '+1', '-1', '@a', '\tb', 'a=b', -3]]),
+    `"'=HYPERLINK(""http://x"")",'+1,'-1,'@a,'\tb,a=b,-3`,
+  )
+})

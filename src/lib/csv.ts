@@ -1,11 +1,16 @@
 // RFC 4180: fields with a comma, quote or line break are quoted, quotes are doubled.
-// Lines end with CRLF so spreadsheet apps on every platform read it the same way.
+// Lines end with CRLF so spreadsheet apps on every platform read it the same way. Text that
+// a spreadsheet would run as a formula starts with an apostrophe, which marks it as text.
 export function toCsv(rows: (string | number | null)[][]) {
   return rows
     .map((row) =>
       row
         .map((value) => {
-          const text = value === null ? '' : String(value)
+          const raw = value === null ? '' : String(value)
+          const text =
+            typeof value === 'string' && /^[=+\-@\t\r]/.test(value)
+              ? `'${raw}`
+              : raw
           return /[",\r\n]/.test(text)
             ? `"${text.replaceAll('"', '""')}"`
             : text
