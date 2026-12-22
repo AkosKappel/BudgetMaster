@@ -523,7 +523,7 @@ function Passkeys() {
   )
 }
 
-const accountsQuery = {
+export const accountsQuery = {
   queryKey: ['linked-accounts'],
   queryFn: async () => {
     const { data, error } = await authClient.listAccounts()

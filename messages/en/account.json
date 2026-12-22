@@ -239,6 +239,7 @@
   "acct_data_delete_title": "Delete your account?",
   "acct_data_delete_body": "Your personal space and every space only you belong to are deleted with all their transactions. You leave shared spaces. This cannot be undone, so download your data first if you want to keep it.",
   "acct_data_your_password": "Your password",
+  "acct_data_password_required": "Enter your password to delete the account.",
   "acct_loading": "Loading…",
   "acct_error_generic": "Something went wrong.",
   "acct_security_email_error": "Could not send the email.",

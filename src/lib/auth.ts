@@ -1,10 +1,14 @@
 import { passkey } from '@better-auth/passkey'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { APIError } from 'better-auth/api'
+import {
+  APIError,
+  createAuthMiddleware,
+  getSessionFromCtx,
+} from 'better-auth/api'
 import { anonymous, twoFactor } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, isNotNull, ne } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db } from '@/db'
@@ -14,6 +18,26 @@ import { createSpace, soleMemberSpaces } from '@/db/spaces'
 import { env } from '@/env'
 import { linkEmail } from '@/lib/email'
 import { m } from '@/paraglide/messages.js'
+
+// Better Auth accepts a recent session instead of the password; accounts that have a
+// password must give it. Whether it is right is checked by the endpoint itself.
+const requirePasswordToDelete = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== '/delete-user' || ctx.body?.password) return
+  const session = await getSessionFromCtx(ctx)
+  if (!session) return
+  const withPassword = await db.$count(
+    schema.account,
+    and(
+      eq(schema.account.userId, session.user.id),
+      eq(schema.account.providerId, 'credential'),
+      isNotNull(schema.account.password),
+    ),
+  )
+  if (withPassword)
+    throw new APIError('BAD_REQUEST', {
+      message: m.acct_data_password_required(),
+    })
+})
 
 export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
@@ -106,9 +130,11 @@ export const auth = betterAuth({
         validator: { input: z.boolean() },
       },
     },
-    // The client confirms with the password, so a stolen open session alone cannot do it.
+    // Needs the password (requirePasswordToDelete), so a stolen open session alone cannot
+    // do it. Accounts without one need a session from the last day, Better Auth's default.
     deleteUser: { enabled: true, beforeDelete: removeOwnSpaces },
   },
+  hooks: { before: requirePasswordToDelete },
   databaseHooks: {
     user: {
       update: { before: async (user) => ({ data: withShortName(user) }) },

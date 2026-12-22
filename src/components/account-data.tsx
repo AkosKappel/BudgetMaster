@@ -1,9 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useRouteContext } from '@tanstack/react-router'
 import { Download, FileSpreadsheet, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { accountsQuery } from '@/components/account-security'
 import { FormError } from '@/components/auth-page'
 import { PasswordInput } from '@/components/password-input'
 import { Button } from '@/components/ui/button'
@@ -124,6 +125,10 @@ function DeleteAccountDialog({
 }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  // An account that only signs in with Google or the like has no password to ask for.
+  const { data: accounts } = useQuery({ ...accountsQuery, enabled: open })
+  const hasPassword =
+    accounts?.some((a) => a.providerId === 'credential') ?? true
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -131,7 +136,9 @@ function DeleteAccountDialog({
   const confirm = async () => {
     setError(null)
     setPending(true)
-    const { error } = await authClient.deleteUser({ password })
+    const { error } = await authClient.deleteUser(
+      hasPassword ? { password } : {},
+    )
     setPending(false)
     if (error) {
       setError(error.message ?? m.acct_data_delete_error())
@@ -164,14 +171,20 @@ function DeleteAccountDialog({
             confirm()
           }}
         >
-          <Label htmlFor="delete-password">{m.acct_data_your_password()}</Label>
-          <PasswordInput
-            id="delete-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
+          {hasPassword && (
+            <>
+              <Label htmlFor="delete-password">
+                {m.acct_data_your_password()}
+              </Label>
+              <PasswordInput
+                id="delete-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </>
+          )}
         </form>
         <FormError message={error} />
         <DialogFooter>
@@ -182,7 +195,7 @@ function DeleteAccountDialog({
             type="submit"
             form="delete-account"
             variant="destructive"
-            disabled={pending || !password}
+            disabled={pending || (hasPassword && !password)}
           >
             {m.acct_data_delete_account()}
           </Button>

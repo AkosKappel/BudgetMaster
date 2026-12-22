@@ -225,6 +225,7 @@
   "acct_data_delete_title": "Törlöd a fiókodat?",
   "acct_data_delete_body": "A személyes kasszád és minden kassza, amelynek csak te vagy a tagja, az összes tranzakciójával együtt törlődik. A közös kasszákból kilépsz. Ez nem vonható vissza, ezért ha meg akarod tartani az adataidat, előbb töltsd le őket.",
   "acct_data_your_password": "A jelszavad",
+  "acct_data_password_required": "A fiók törléséhez add meg a jelszavadat.",
   "acct_loading": "Betöltés…",
   "acct_error_generic": "Valami hiba történt.",
   "acct_security_email_error": "Nem sikerült elküldeni az e-mailt.",

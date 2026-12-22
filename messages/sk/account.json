@@ -227,6 +227,7 @@
   "acct_data_delete_title": "Vymazať tvoj účet?",
   "acct_data_delete_body": "Tvoja osobná kasa a každá kasa, ktorej si jediným členom, sa vymaže aj so všetkými transakciami. Spoločné kasy opustíš. Nedá sa to vrátiť späť, takže ak si chceš údaje ponechať, najprv si ich stiahni.",
   "acct_data_your_password": "Tvoje heslo",
+  "acct_data_password_required": "Ak chceš účet vymazať, zadaj svoje heslo.",
   "acct_loading": "Načítava sa…",
   "acct_error_generic": "Niečo sa pokazilo.",
   "acct_security_email_error": "E-mail sa nepodarilo odoslať.",

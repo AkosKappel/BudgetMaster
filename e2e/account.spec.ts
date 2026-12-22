@@ -152,3 +152,32 @@ test('a passkey can be added and used to sign in', async ({ page }) => {
   await expect(page).not.toHaveURL(/sign-in/)
   await expect(page.getByRole('navigation').first()).toBeVisible()
 })
+
+test('an account with a password is deleted only with that password', async ({
+  page,
+}) => {
+  await page.goto('/sign-up')
+  await page.getByLabel('Name').fill('Delete Test')
+  await page.getByLabel('Email').fill(`delete-${Date.now()}@example.com`)
+  await page.getByLabel('Password', { exact: true }).fill('delete-password-1')
+  await page.getByRole('button', { name: /create account/i }).click()
+  await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
+
+  // A fresh session alone is not enough.
+  await page.goto('/settings')
+  const status = await page.evaluate(async () => {
+    const response = await fetch('/api/auth/delete-user', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    })
+    return response.status
+  })
+  expect(status).toBe(400)
+
+  await page.getByRole('button', { name: 'Delete account' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Your password').fill('delete-password-1')
+  await dialog.getByRole('button', { name: 'Delete account' }).click()
+  await expect(page).toHaveURL(/sign-in/)
+})
