@@ -1,8 +1,12 @@
-import { and, eq, inArray, lt } from 'drizzle-orm'
+import { and, eq, inArray, lt, or } from 'drizzle-orm'
 
 import { db } from '@/db'
 import { seedPersonalDemo } from '@/db/demo-data'
 import {
+  activityEvent,
+  importBatch,
+  receipt,
+  settlement,
   space,
   spaceInvite,
   spaceMember,
@@ -10,7 +14,7 @@ import {
   user,
   wallet,
 } from '@/db/schema'
-import { createSpace, soleMemberSpaces } from '@/db/spaces'
+import { createSpace, promoteNextOwners, soleMemberSpaces } from '@/db/spaces'
 import { currentDay } from '@/lib/today'
 
 // Server-only. "Try the demo" signs a visitor in as an anonymous user (Better Auth plugin)
@@ -47,8 +51,11 @@ async function deleteExpiredDemos() {
     .select({ id: user.id })
     .from(user)
     .where(and(eq(user.isAnonymous, true), lt(user.createdAt, cutoff)))
-  await db.delete(space).where(soleMemberSpaces(expired))
-  await db.delete(user).where(inArray(user.id, expired))
+  await db.transaction(async (tx) => {
+    await tx.delete(space).where(soleMemberSpaces(expired))
+    await promoteNextOwners(tx, expired)
+    await tx.delete(user).where(inArray(user.id, expired))
+  })
 }
 
 // Better Auth calls this when a demo user signs up or signs in, then deletes the demo user.
@@ -68,6 +75,7 @@ export async function keepDemoData(demoUserId: string, newUserId: string) {
           0)
     if (used) {
       await tx.delete(space).where(soleMemberSpaces(demoUserId))
+      await promoteNextOwners(tx, demoUserId)
       return
     }
     if (personal) await tx.delete(space).where(eq(space.id, personal.id))
@@ -75,14 +83,85 @@ export async function keepDemoData(demoUserId: string, newUserId: string) {
       .update(space)
       .set({ personalOwnerId: newUserId })
       .where(eq(space.personalOwnerId, demoUserId))
+    // The account may already be a member of a space the demo shared with it.
+    const spacesOf = (userId: string, role?: 'owner') =>
+      tx
+        .select({ id: spaceMember.spaceId })
+        .from(spaceMember)
+        .where(
+          and(
+            eq(spaceMember.userId, userId),
+            role && eq(spaceMember.role, role),
+          ),
+        )
+    await tx
+      .update(spaceMember)
+      .set({ role: 'owner' })
+      .where(
+        and(
+          eq(spaceMember.userId, newUserId),
+          inArray(spaceMember.spaceId, spacesOf(demoUserId, 'owner')),
+        ),
+      )
+    await tx
+      .delete(spaceMember)
+      .where(
+        and(
+          eq(spaceMember.userId, demoUserId),
+          inArray(spaceMember.spaceId, spacesOf(newUserId)),
+        ),
+      )
     await tx
       .update(spaceMember)
       .set({ userId: newUserId })
       .where(eq(spaceMember.userId, demoUserId))
+    // Payments between the two are now payments to oneself.
+    await tx
+      .delete(settlement)
+      .where(
+        or(
+          and(
+            eq(settlement.fromUserId, demoUserId),
+            eq(settlement.toUserId, newUserId),
+          ),
+          and(
+            eq(settlement.fromUserId, newUserId),
+            eq(settlement.toUserId, demoUserId),
+          ),
+        ),
+      )
+    await tx
+      .update(settlement)
+      .set({ fromUserId: newUserId })
+      .where(eq(settlement.fromUserId, demoUserId))
+    await tx
+      .update(settlement)
+      .set({ toUserId: newUserId })
+      .where(eq(settlement.toUserId, demoUserId))
+    await tx
+      .update(settlement)
+      .set({ createdBy: newUserId })
+      .where(eq(settlement.createdBy, demoUserId))
     await tx
       .update(transaction)
       .set({ createdBy: newUserId })
       .where(eq(transaction.createdBy, demoUserId))
+    await tx
+      .update(transaction)
+      .set({ paidBy: newUserId })
+      .where(eq(transaction.paidBy, demoUserId))
+    await tx
+      .update(activityEvent)
+      .set({ userId: newUserId })
+      .where(eq(activityEvent.userId, demoUserId))
+    await tx
+      .update(receipt)
+      .set({ createdBy: newUserId })
+      .where(eq(receipt.createdBy, demoUserId))
+    await tx
+      .update(importBatch)
+      .set({ createdBy: newUserId })
+      .where(eq(importBatch.createdBy, demoUserId))
     await tx
       .update(spaceInvite)
       .set({ invitedBy: newUserId })

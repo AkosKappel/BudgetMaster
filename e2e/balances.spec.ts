@@ -77,4 +77,16 @@ test('an expense paid by one member shows who owes whom, and can be settled', as
   await expect(page.getByText('Payment recorded')).toBeVisible()
   await expect(balances).not.toContainText('owes')
   await expect(balances).toContainText('Flatmate paid you €40.00')
+
+  // Signing up keeps the demo, including who paid what.
+  await page.goto('/sign-up')
+  await page.getByLabel('Name').fill('Keeper')
+  await page.getByLabel('Email').fill(`keeper-${Date.now()}@example.com`)
+  await page.getByLabel('Password', { exact: true }).fill('a-long-password-1')
+  await page.getByRole('button', { name: /create account/i }).click()
+  await expect(page).not.toHaveURL(/sign-up/)
+  await page.goto('/spaces')
+  await page.getByRole('link', { name: /E2E Split/ }).click()
+  await expect(balances).toContainText('Flatmate paid you €40.00')
+  await expect(balances).not.toContainText('owes')
 })
