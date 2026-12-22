@@ -11,6 +11,7 @@ import {
   transaction,
   transactionSplit,
   transactionTag,
+  user,
   wallet,
 } from '@/db/schema'
 import { m } from '@/paraglide/messages.js'
@@ -67,7 +68,7 @@ export async function snapshotOf(
 }
 
 // Checks that a snapshot can be written back: its wallets and categories must still exist.
-// Links to a recurring rule, an import or tags that are gone since are dropped.
+// Links to a recurring rule, an import, tags or a user that are gone since are dropped.
 export async function revive(spaceId: string, snapshot: TransactionSnapshot) {
   const walletIds = [snapshot.walletId, snapshot.toWalletId].filter(
     (id): id is string => id !== null,
@@ -76,7 +77,10 @@ export async function revive(spaceId: string, snapshot: TransactionSnapshot) {
     snapshot.categoryId,
     ...snapshot.splits.map((p) => p.categoryId),
   ].filter((id): id is string => id !== null)
-  const [wallets, categories, rules, imports, tags] = await Promise.all([
+  const userIds = [snapshot.createdBy, snapshot.paidBy].filter(
+    (id): id is string => Boolean(id),
+  )
+  const [wallets, categories, rules, imports, tags, users] = await Promise.all([
     db
       .select({ id: wallet.id })
       .from(wallet)
@@ -112,12 +116,17 @@ export async function revive(spaceId: string, snapshot: TransactionSnapshot) {
             and(eq(tag.spaceId, spaceId), inArray(tag.id, snapshot.tagIds)),
           )
       : Promise.resolve([]),
+    userIds.length
+      ? db.select({ id: user.id }).from(user).where(inArray(user.id, userIds))
+      : Promise.resolve([]),
   ])
   if (
     wallets.length !== new Set(walletIds).size ||
     categories.length !== new Set(categoryIds).size
   )
     throw new Error(m.txn_restore_missing())
+  const existing = (id: string | null | undefined) =>
+    users.find((u) => u.id === id)?.id ?? null
   return {
     fields: {
       type: snapshot.type,
@@ -129,8 +138,8 @@ export async function revive(spaceId: string, snapshot: TransactionSnapshot) {
       toAmount: snapshot.toAmount,
       payee: snapshot.payee,
       note: snapshot.note,
-      createdBy: snapshot.createdBy,
-      paidBy: snapshot.paidBy ?? null,
+      createdBy: existing(snapshot.createdBy),
+      paidBy: existing(snapshot.paidBy),
       recurringRuleId: rules[0]?.id ?? null,
       importId: imports[0]?.id ?? null,
     },
