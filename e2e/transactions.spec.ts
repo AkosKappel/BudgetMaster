@@ -173,3 +173,51 @@ test('the amount filter keeps only amounts in range', async ({ page }) => {
     expect(amount).toBeGreaterThanOrEqual(500)
   }
 })
+
+test('a transfer to another currency needs the received amount', async ({
+  page,
+}) => {
+  await startDemo(page)
+  await page.goto('/wallets')
+  await page.getByRole('button', { name: 'New wallet' }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByLabel('Name').fill('Dollars')
+  await sheet.getByLabel('Currency').selectOption('USD')
+  await sheet.getByRole('button', { name: 'Create wallet' }).click()
+  await expect(page.getByText('Wallet created')).toBeVisible()
+
+  await page.goto('/')
+  await page
+    .getByRole('button', { name: /add transaction|add expense/i })
+    .first()
+    .click()
+  await sheet.getByText('Transfer', { exact: true }).click()
+  await sheet.getByLabel('Amount', { exact: false }).first().fill('100')
+  await sheet.getByLabel('To', { exact: true }).selectOption({
+    label: 'Dollars (USD)',
+  })
+  await sheet.getByRole('button', { name: 'Save transfer' }).click()
+  await expect(sheet.getByText('Enter the amount received.')).toBeVisible()
+  await sheet.getByLabel('Amount received in USD').fill('115')
+  await sheet.getByRole('button', { name: 'Save transfer' }).click()
+  await expect(page.getByText('Transfer saved')).toBeVisible()
+  await page.goto('/wallets')
+  await expect(page.getByRole('button', { name: /^Dollars/ })).toContainText(
+    '$115.00',
+  )
+
+  await page.goto('/recurring')
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await sheet.getByText('Transfer', { exact: true }).click()
+  await sheet.getByLabel('Amount in EUR').fill('10')
+  await sheet.getByLabel('To', { exact: true }).selectOption('Dollars')
+  await sheet.getByRole('button', { name: 'Create recurring payment' }).click()
+  await expect(sheet.getByText('Enter the amount received.')).toBeVisible()
+  await sheet.getByLabel('Amount received in USD').fill('11')
+  await sheet.getByRole('button', { name: 'Create recurring payment' }).click()
+  await expect(page.getByText('Recurring payment created')).toBeVisible()
+  await page.goto('/wallets')
+  await expect(page.getByRole('button', { name: /^Dollars/ })).toContainText(
+    '$126.00',
+  )
+})

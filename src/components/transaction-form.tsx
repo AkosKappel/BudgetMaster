@@ -101,14 +101,6 @@ const formSchema = z
           message: m.txn_form_choose_to_wallet(),
         })
       }
-      // Empty means the same amount as sent.
-      if (value.toAmount.trim() && !(parseAmount(value.toAmount) ?? 0)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['toAmount'],
-          message: m.txn_form_to_amount_invalid(),
-        })
-      }
     } else if (value.splits.length > 0) {
       if (
         value.splits.some((p) => !p.categoryId || !(parseAmount(p.amount) ?? 0))
@@ -205,8 +197,15 @@ export function TransactionForm({ transaction, initialType, onDone }: Props) {
       const amount =
         parseAmount(value.amount, currencyDigits(from.currency)) ?? 0
       const toAmount = crossCurrency
-        ? (parseAmount(value.toAmount, currencyDigits(to.currency)) ?? amount)
+        ? parseAmount(value.toAmount, currencyDigits(to.currency))
         : null
+      if (crossCurrency && !toAmount) {
+        form.setFieldMeta('toAmount', (meta) => ({
+          ...meta,
+          errorMap: { onSubmit: m.txn_form_to_amount_invalid() },
+        }))
+        return
+      }
       const splits = isTransfer
         ? []
         : value.splits.map((p) => ({
@@ -517,7 +516,7 @@ export function TransactionForm({ transaction, initialType, onDone }: Props) {
                           <Input
                             id="to-amount"
                             inputMode="decimal"
-                            placeholder={m.txn_form_same_as_sent()}
+                            autoComplete="off"
                             value={field.state.value}
                             onChange={(e) => field.handleChange(e.target.value)}
                           />

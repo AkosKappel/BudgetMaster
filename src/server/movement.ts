@@ -62,10 +62,13 @@ export async function checkMovement(
     )
   }
   const sameCurrency = !isTransfer || to?.currency === from.currency
+  // The same number in another currency would be wrong, so there is no default.
+  if (!sameCurrency && input.toAmount === null)
+    throw new Error(m.txn_form_to_amount_invalid())
 
   return {
     categoryId: isTransfer || split ? null : input.categoryId,
     toWalletId: isTransfer ? input.toWalletId : null,
-    toAmount: sameCurrency ? null : (input.toAmount ?? input.amount),
+    toAmount: sameCurrency ? null : input.toAmount,
   }
 }

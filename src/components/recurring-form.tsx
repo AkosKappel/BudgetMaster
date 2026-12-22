@@ -58,6 +58,18 @@ export function RecurringForm({
   const [amount, setAmount] = useState(
     initial?.amount ? toInputAmount(initial.amount, currency) : '',
   )
+  const toWallet = options.wallets.find((w) => w.id === toWalletId)
+  const toCurrency =
+    type === 'transfer' && toWallet && toWallet.currency !== currency
+      ? toWallet.currency
+      : null
+  // Older rules stored the sent amount here as if both currencies were worth the same;
+  // the field starts empty for them.
+  const [toAmount, setToAmount] = useState(
+    initial?.toAmount && initial.toAmount !== initial.amount && toCurrency
+      ? toInputAmount(initial.toAmount, toCurrency)
+      : '',
+  )
   const [payee, setPayee] = useState(initial?.payee ?? '')
   const [note, setNote] = useState(initial?.note ?? '')
   const [frequencyValue, setFrequency] = useState<Frequency>(
@@ -79,8 +91,13 @@ export function RecurringForm({
   const submit = () => {
     const minor = parseAmount(amount, currencyDigits(currency))
     if (!minor) return setLocalError(m.setup_recurring_form_amount_invalid())
-    if (type === 'transfer' && !toWalletId)
+    if (type === 'transfer' && !toWallet)
       return setLocalError(m.setup_recurring_form_choose_to_wallet())
+    const toMinor = toCurrency
+      ? parseAmount(toAmount, currencyDigits(toCurrency))
+      : null
+    if (toCurrency && !toMinor)
+      return setLocalError(m.txn_form_to_amount_invalid())
     if (type !== 'transfer' && !categoryId)
       return setLocalError(m.setup_recurring_form_choose_category())
     if (![startDate, endDate || startDate].every(isInDateRange))
@@ -92,7 +109,7 @@ export function RecurringForm({
       amount: minor,
       categoryId: type === 'transfer' ? null : categoryId,
       toWalletId: type === 'transfer' ? toWalletId : null,
-      toAmount: null,
+      toAmount: toMinor,
       payee,
       note,
       frequency: frequencyValue,
@@ -212,6 +229,21 @@ export function RecurringForm({
               </option>
             ))}
           </select>
+        </Field>
+      )}
+
+      {toCurrency && (
+        <Field
+          label={m.txn_form_amount_received({ currency: toCurrency })}
+          htmlFor="rule-to-amount"
+        >
+          <Input
+            id="rule-to-amount"
+            inputMode="decimal"
+            autoComplete="off"
+            value={toAmount}
+            onChange={(e) => setToAmount(e.target.value)}
+          />
         </Field>
       )}
 
