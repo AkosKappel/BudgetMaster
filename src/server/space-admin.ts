@@ -1,13 +1,25 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createServerFn } from '@tanstack/react-start'
 import { setCookie } from '@tanstack/react-start/server'
-import { and, asc, count, desc, eq, isNull, ne, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  isNull,
+  ne,
+  type SQLWrapper,
+  sql,
+} from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, type Tx } from '@/db'
 import {
   activityEvent,
+  budget,
   rateLimit,
+  settlement,
   space,
   spaceInvite,
   spaceMember,
@@ -19,9 +31,12 @@ import { createSpace as insertSpace } from '@/db/spaces'
 import { env } from '@/env'
 import { CURRENCIES } from '@/lib/currencies'
 import { linkEmail } from '@/lib/email'
+import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
 import { RESTORE_DAYS } from '@/server/activity-log'
 import { authMiddleware } from '@/server/auth'
+import { converted } from '@/server/convert'
+import { ensureExchangeRates } from '@/server/exchange-rates'
 import { requireMembership } from '@/server/membership'
 import { ACTIVE_SPACE_COOKIE, spaceInput } from '@/server/spaces'
 
@@ -114,10 +129,57 @@ export const updateSpaceSettings = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(spaceInput.extend(settingsInput.shape))
   .handler(async ({ context, data }) => {
-    await requireOwner(context.user.id, data.spaceId)
+    const current = await requireOwner(context.user.id, data.spaceId)
     const { spaceId, ...values } = data
-    await db.update(space).set(values).where(eq(space.id, spaceId))
+    if (current.baseCurrency !== data.baseCurrency) await ensureExchangeRates()
+    await db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({ baseCurrency: space.baseCurrency })
+        .from(space)
+        .where(eq(space.id, spaceId))
+        .for('update')
+      if (locked.baseCurrency !== data.baseCurrency)
+        await convertBaseAmounts(
+          tx,
+          spaceId,
+          locked.baseCurrency,
+          data.baseCurrency,
+        )
+      await tx.update(space).set(values).where(eq(space.id, spaceId))
+    })
   })
+
+// Budgets and settlements are stored in the space currency; everything else is in the
+// currency of a wallet. Amounts stay at least one minor unit, as the tables require.
+async function convertBaseAmounts(
+  tx: Tx,
+  spaceId: string,
+  from: string,
+  to: string,
+) {
+  const today = sql`${currentDay()}::date`
+  const inTarget = (amount: SQLWrapper, on: SQLWrapper) =>
+    converted(amount, sql`${from}`, to, on)
+  const amounts =
+    (await tx.$count(budget, eq(budget.spaceId, spaceId))) +
+    (await tx.$count(settlement, eq(settlement.spaceId, spaceId)))
+  if (amounts === 0) return
+  const [{ rate }] = await tx
+    .select({ rate: inTarget(sql`100`, today) })
+    .from(space)
+    .where(eq(space.id, spaceId))
+  if (rate === null) throw new Error(m.acct_space_no_rate())
+  await tx
+    .update(budget)
+    .set({ amount: sql`greatest(${inTarget(budget.amount, today)}, 1)` })
+    .where(eq(budget.spaceId, spaceId))
+  await tx
+    .update(settlement)
+    .set({
+      amount: sql`greatest(${inTarget(settlement.amount, settlement.date)}, 1)`,
+    })
+    .where(eq(settlement.spaceId, spaceId))
+}
 
 // Members for everyone in the space; pending invites only for owners.
 export const getSpaceDetails = createServerFn({ method: 'GET' })

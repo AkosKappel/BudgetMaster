@@ -3,7 +3,13 @@ import { and, eq, ne, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db } from '@/db'
-import { recurringRule, transaction, wallet, walletType } from '@/db/schema'
+import {
+  recurringRule,
+  savingsGoal,
+  transaction,
+  wallet,
+  walletType,
+} from '@/db/schema'
 import { CURRENCIES } from '@/lib/currencies'
 import { ICONS } from '@/lib/icons'
 
@@ -72,7 +78,7 @@ export const saveWallet = createServerFn({ method: 'POST' })
         .from(wallet)
         .where(inSpace(data.id))
       if (!existing) throw new Error(m.setup_wallets_not_found())
-      // Recurring rules hold amounts in its currency too, even before their first payment.
+      // Recurring rules and savings goals hold amounts in its currency too.
       const used =
         (await db.$count(
           transaction,
@@ -87,7 +93,8 @@ export const saveWallet = createServerFn({ method: 'POST' })
             eq(recurringRule.walletId, data.id),
             eq(recurringRule.toWalletId, data.id),
           ),
-        ))
+        )) +
+        (await db.$count(savingsGoal, eq(savingsGoal.walletId, data.id)))
       if (used > 0 && existing.currency !== data.currency)
         throw new Error(m.setup_wallets_currency_locked())
     }

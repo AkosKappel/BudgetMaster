@@ -30,6 +30,7 @@
   "acct_settle_not_members": "Both people must be members of the space.",
   "acct_owners_only": "Only owners can change this space.",
   "acct_space_name_required": "Give the space a name.",
+  "acct_space_no_rate": "There is no exchange rate for this change yet, so the budgets cannot be converted. Try again later.",
   "acct_spaces_limit": "You own {max} shared spaces, the most one account can have. Delete one first.",
   "acct_invite_email_invalid": "Enter an email address.",
   "acct_invite_personal": "Personal spaces cannot be shared. Create a shared space.",
@@ -148,6 +149,7 @@
     }
   ],
   "acct_space_form_start_day_hint": "Budgets and Home count months from this day. Pick your payday, for example the 25th.",
+  "acct_space_form_currency_hint": "Changing the currency converts budgets and settled payments at the exchange rate.",
   "acct_balances_recorded": "Payment recorded",
   "acct_balances_title": "Balances",
   "acct_balances_intro": "Expenses someone paid from their own money (\"Paid by\" in quick add) are shared equally. Expenses from shared money do not count here.",

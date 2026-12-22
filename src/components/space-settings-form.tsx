@@ -132,6 +132,12 @@ export function SpaceSettingsForm({
       >
         {m.acct_space_form_start_day_hint()}
       </p>
+      {/* A new space has nothing to convert yet. */}
+      {defaults.name && !disabled && (
+        <p className="-mt-2 text-sm text-muted-foreground">
+          {m.acct_space_form_currency_hint()}
+        </p>
+      )}
       <FormError message={error ?? null} />
       {!disabled && (
         <Button type="submit" disabled={pending} className="self-start">
