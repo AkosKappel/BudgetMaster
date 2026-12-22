@@ -147,8 +147,12 @@ export function TransactionForm({ transaction, initialType, onDone }: Props) {
   const [receiptChange, setReceiptChange] = useState<ReceiptChange>(null)
   const deleteWithUndo = useDeleteWithUndo(space.id)
 
-  const walletById = (id: string) => options.wallets.find((w) => w.id === id)
-  const firstWallet = options.wallets[0]?.id ?? ''
+  // The options leave archived wallets out; an existing transaction keeps its own.
+  const wallets: Wallet[] = [...options.wallets]
+  for (const own of [transaction?.wallet, transaction?.toWallet])
+    if (own && !wallets.some((w) => w.id === own.id)) wallets.push(own)
+  const walletById = (id: string) => wallets.find((w) => w.id === id)
+  const firstWallet = wallets[0]?.id ?? ''
   const defaults: FormValues = transaction
     ? {
         type: transaction.type,
@@ -176,7 +180,7 @@ export function TransactionForm({ transaction, initialType, onDone }: Props) {
         payee: '',
         categoryId: '',
         walletId: firstWallet,
-        toWalletId: options.wallets.find((w) => w.id !== firstWallet)?.id ?? '',
+        toWalletId: wallets.find((w) => w.id !== firstWallet)?.id ?? '',
         toAmount: '',
         date: localTodayIso(),
         note: '',
@@ -341,7 +345,7 @@ export function TransactionForm({ transaction, initialType, onDone }: Props) {
       </p>
     )
   }
-  if (options.wallets.length === 0) {
+  if (wallets.length === 0) {
     return (
       <p className="px-4 pb-6 text-muted-foreground">
         {m.txn_form_no_wallet()}{' '}
@@ -473,7 +477,7 @@ export function TransactionForm({ transaction, initialType, onDone }: Props) {
                         id="from-wallet"
                         value={field.state.value}
                         onChange={field.handleChange}
-                        wallets={options.wallets}
+                        wallets={wallets}
                       />
                     </div>
                   )}
@@ -488,7 +492,7 @@ export function TransactionForm({ transaction, initialType, onDone }: Props) {
                         id="to-wallet"
                         value={field.state.value}
                         onChange={field.handleChange}
-                        wallets={options.wallets}
+                        wallets={wallets}
                       />
                       <FieldError errors={field.state.meta.errors} />
                     </div>
@@ -704,7 +708,7 @@ export function TransactionForm({ transaction, initialType, onDone }: Props) {
                       id="wallet"
                       value={field.state.value}
                       onChange={field.handleChange}
-                      wallets={options.wallets}
+                      wallets={wallets}
                     />
                   </div>
                 )}
@@ -729,6 +733,14 @@ export function TransactionForm({ transaction, initialType, onDone }: Props) {
                               : member.name}
                           </option>
                         ))}
+                        {transaction?.paidBy &&
+                          !options.members.some(
+                            (member) => member.id === transaction.paidBy,
+                          ) && (
+                            <option value={transaction.paidBy}>
+                              {m.acct_former_member()}
+                            </option>
+                          )}
                       </select>
                       <p
                         id="paid-by-hint"

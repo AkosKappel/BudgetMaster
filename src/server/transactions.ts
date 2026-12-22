@@ -241,7 +241,20 @@ async function prepare(userId: string, input: ValidInput) {
           )
       : Promise.resolve([]),
   ])
-  if (paidBy && payer.length === 0) throw new Error(m.txn_payer_not_member())
+  // A payer who left the space stays on the expenses they already paid.
+  if (
+    paidBy &&
+    payer.length === 0 &&
+    !(await db.$count(
+      transaction,
+      and(
+        eq(transaction.spaceId, space.id),
+        eq(transaction.id, input.id),
+        eq(transaction.paidBy, paidBy),
+      ),
+    ))
+  )
+    throw new Error(m.txn_payer_not_member())
   if (tags.length !== new Set(input.tagIds).size)
     throw new Error(m.txn_unknown_tag())
   if (

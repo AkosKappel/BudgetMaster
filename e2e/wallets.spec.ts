@@ -49,6 +49,17 @@ test('a wallet with transactions keeps its currency and can be archived', async 
   await sheet.getByRole('button', { name: 'Archive' }).click()
   await expect(page.getByText('Wallet archived')).toBeVisible()
 
+  // Its transactions can still be edited.
+  await page.goto('/activity?q=Bakery')
+  await page
+    .getByRole('button', { name: /Bakery.*Cash/ })
+    .first()
+    .click()
+  await expect(sheet.getByLabel('Wallet')).toHaveValue(/./)
+  await sheet.getByLabel('Note').fill('Two rolls')
+  await sheet.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Expense updated')).toBeVisible()
+
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Wallets' })).toBeVisible()
   await expect(page.getByText('€611.21')).toHaveCount(0)
