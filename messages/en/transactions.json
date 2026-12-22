@@ -113,6 +113,7 @@
   "txn_choose_income_category": "Choose an income category.",
   "txn_receipt_invalid": "Use a photo (JPEG or WebP) under 1 MB.",
   "txn_receipt_space_full": "This space is out of room for receipts.",
+  "txn_receipt_demo_full": "The demo has room for a few receipts only. Create an account to add more.",
   "txn_ai_not_set_up": "AI features are not set up on this server.",
   "txn_ai_switch_on": "Switch on AI features in Settings first.",
   "txn_ai_needs_account": "Create an account to use AI features.",

@@ -30,6 +30,7 @@
   "acct_settle_not_members": "Mindkét személynek a kassza tagjának kell lennie.",
   "acct_owners_only": "Ezt a kasszát csak a tulajdonosai módosíthatják.",
   "acct_space_name_required": "Adj nevet a kasszának.",
+  "acct_spaces_limit": "{max} közös kasszád van, egy fióknak ennél több nem lehet. Előbb törölj egyet.",
   "acct_invite_email_invalid": "Adj meg egy e-mail-címet.",
   "acct_invite_personal": "A személyes kassza nem osztható meg. Hozz létre egy közös kasszát.",
   "acct_invite_verify_email": "Erősítsd meg az e-mail-címedet, hogy e-mailben küldhess meghívót. A linket így is megoszthatod.",

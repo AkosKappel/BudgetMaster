@@ -30,6 +30,7 @@
   "acct_settle_not_members": "Obaja musia byť členmi kasy.",
   "acct_owners_only": "Túto kasu môžu meniť iba vlastníci.",
   "acct_space_name_required": "Pomenuj kasu.",
+  "acct_spaces_limit": "Vlastníš {max} spoločných kás, viac ich jeden účet mať nemôže. Najprv niektorú zmaž.",
   "acct_invite_email_invalid": "Zadaj e-mailovú adresu.",
   "acct_invite_personal": "Osobnú kasu nemôžeš zdieľať. Vytvor spoločnú kasu.",
   "acct_invite_verify_email": "Over svoju e-mailovú adresu, aby si mohol posielať pozvánky e-mailom. Odkaz môžeš zdieľať aj tak.",

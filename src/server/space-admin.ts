@@ -25,6 +25,9 @@ import { authMiddleware } from '@/server/auth'
 import { requireMembership } from '@/server/membership'
 import { ACTIVE_SPACE_COOKIE, spaceInput } from '@/server/spaces'
 
+// Bounds what one account can store: receipts are limited per space.
+const SHARED_SPACES = 20
+const DEMO_SHARED_SPACES = 3
 const INVITE_DAYS = 7
 const INVITE_EMAILS_PER_HOUR = 10
 
@@ -81,7 +84,28 @@ export const createSharedSpace = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(settingsInput)
   .handler(async ({ context, data }) => {
-    const created = await insertSpace({ ...data, ownerId: context.user.id })
+    const max = context.user.isAnonymous ? DEMO_SHARED_SPACES : SHARED_SPACES
+    const created = await db.transaction(async (tx) => {
+      // Locked, so requests at the same moment cannot all pass the check.
+      await tx
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, context.user.id))
+        .for('update')
+      const [{ owned }] = await tx
+        .select({ owned: count() })
+        .from(spaceMember)
+        .innerJoin(space, eq(space.id, spaceMember.spaceId))
+        .where(
+          and(
+            eq(spaceMember.userId, context.user.id),
+            eq(spaceMember.role, 'owner'),
+            isNull(space.personalOwnerId),
+          ),
+        )
+      if (owned >= max) throw new Error(m.acct_spaces_limit({ max }))
+      return insertSpace({ ...data, ownerId: context.user.id }, tx)
+    })
     rememberSpace(created.id)
     return { id: created.id }
   })

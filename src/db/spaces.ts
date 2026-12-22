@@ -23,13 +23,11 @@ interface NewSpace {
 }
 
 // Creates a space with its owner and the default categories, all or nothing.
-export async function createSpace({
-  ownerId,
-  personal,
-  locale,
-  ...values
-}: NewSpace) {
-  return db.transaction(async (tx) => {
+export async function createSpace(
+  { ownerId, personal, locale, ...values }: NewSpace,
+  within: typeof db | Tx = db,
+) {
+  return within.transaction(async (tx) => {
     const [created] = await tx
       .insert(space)
       .values({ ...values, personalOwnerId: personal ? ownerId : null })

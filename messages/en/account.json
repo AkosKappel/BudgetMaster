@@ -30,6 +30,7 @@
   "acct_settle_not_members": "Both people must be members of the space.",
   "acct_owners_only": "Only owners can change this space.",
   "acct_space_name_required": "Give the space a name.",
+  "acct_spaces_limit": "You own {max} shared spaces, the most one account can have. Delete one first.",
   "acct_invite_email_invalid": "Enter an email address.",
   "acct_invite_personal": "Personal spaces cannot be shared. Create a shared space.",
   "acct_invite_verify_email": "Verify your email address to send invites by email. You can still share the link.",

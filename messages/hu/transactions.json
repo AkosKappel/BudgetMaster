@@ -113,6 +113,7 @@
   "txn_choose_income_category": "Válassz bevételkategóriát.",
   "txn_receipt_invalid": "1 MB-nál kisebb fotót használj (JPEG vagy WebP).",
   "txn_receipt_space_full": "Ebben a kasszában elfogyott a hely a blokkoknak.",
+  "txn_receipt_demo_full": "A demóban csak néhány blokknak van hely. Továbbiak hozzáadásához hozz létre fiókot.",
   "txn_ai_not_set_up": "Az AI-funkciók nincsenek beállítva ezen a szerveren.",
   "txn_ai_switch_on": "Előbb kapcsold be az AI-funkciókat a Beállításokban.",
   "txn_ai_needs_account": "Az AI-funkciókhoz hozz létre fiókot.",

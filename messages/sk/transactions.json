@@ -113,6 +113,7 @@
   "txn_choose_income_category": "Vyber kategóriu príjmu.",
   "txn_receipt_invalid": "Použi fotku (JPEG alebo WebP) menšiu ako 1 MB.",
   "txn_receipt_space_full": "V tejto kase už nie je miesto na bločky.",
+  "txn_receipt_demo_full": "V deme je miesto iba na pár bločkov. Ak chceš pridať ďalšie, vytvor si účet.",
   "txn_ai_not_set_up": "AI funkcie nie sú na tomto serveri nastavené.",
   "txn_ai_switch_on": "Najprv zapni AI funkcie v Nastaveniach.",
   "txn_ai_needs_account": "Na AI funkcie si vytvor účet.",
