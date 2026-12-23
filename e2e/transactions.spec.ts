@@ -221,3 +221,10 @@ test('a transfer to another currency needs the received amount', async ({
     '$126.00',
   )
 })
+
+test('a failed query does not show its SQL', async ({ page }) => {
+  await startDemo(page)
+  // PostgreSQL refuses a NUL character in text.
+  const response = await page.request.get('/activity?q=a%00b')
+  expect(await response.text()).not.toContain('Failed query')
+})

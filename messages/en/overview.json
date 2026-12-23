@@ -22,7 +22,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "What you pay at {count} regular payees has not changed in a year.",
+        "countPlural=one": "What you pay at {count} regular payee has not changed in a year.",
         "countPlural=other": "What you pay at {count} regular payees has not changed in a year."
       }
     }
@@ -32,7 +32,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "What you pay at {count} regular payees rose by {percent} % in a year: your personal inflation rate.",
+        "countPlural=one": "What you pay at {count} regular payee rose by {percent} % in a year: your personal inflation rate.",
         "countPlural=other": "What you pay at {count} regular payees rose by {percent} % in a year: your personal inflation rate."
       }
     }
@@ -42,7 +42,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "What you pay at {count} regular payees fell by {percent} % in a year: your personal inflation rate.",
+        "countPlural=one": "What you pay at {count} regular payee fell by {percent} % in a year: your personal inflation rate.",
         "countPlural=other": "What you pay at {count} regular payees fell by {percent} % in a year: your personal inflation rate."
       }
     }
@@ -66,7 +66,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "In the last {count} complete months you earned {income} and spent {spent}, saving {saved} ({rate} % of income). Best month: {best}; tightest: {worst}.",
+        "countPlural=one": "In the last complete month you earned {income} and spent {spent}, saving {saved} ({rate} % of income). Best month: {best}; tightest: {worst}.",
         "countPlural=other": "In the last {count} complete months you earned {income} and spent {spent}, saving {saved} ({rate} % of income). Best month: {best}; tightest: {worst}."
       }
     }
@@ -76,7 +76,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "In the last {count} complete months you earned {income} and spent {spent}, spending {over} more than came in. Best month: {best}; tightest: {worst}.",
+        "countPlural=one": "In the last complete month you earned {income} and spent {spent}, spending {over} more than came in. Best month: {best}; tightest: {worst}.",
         "countPlural=other": "In the last {count} complete months you earned {income} and spent {spent}, spending {over} more than came in. Best month: {best}; tightest: {worst}."
       }
     }
@@ -98,7 +98,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} days without spending in the last {weeks} weeks.",
+        "countPlural=one": "{count} day without spending in the last {weeks} weeks.",
         "countPlural=other": "{count} days without spending in the last {weeks} weeks."
       }
     }
@@ -236,7 +236,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "All {count} category budgets were kept.",
+        "countPlural=one": "Your category budget was kept.",
         "countPlural=other": "All {count} category budgets were kept."
       }
     }
@@ -246,7 +246,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{over} of {count} category budgets went over: {names}.",
+        "countPlural=one": "Your category budget went over: {names}.",
         "countPlural=other": "{over} of {count} category budgets went over: {names}."
       }
     }
@@ -262,7 +262,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} days without spending",
+        "countPlural=one": "{count} day without spending",
         "countPlural=other": "{count} days without spending"
       }
     }
@@ -279,7 +279,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "of {count} days",
+        "countPlural=one": "of {count} day",
         "countPlural=other": "of {count} days"
       }
     }
@@ -289,7 +289,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "of {count} days so far",
+        "countPlural=one": "of {count} day so far",
         "countPlural=other": "of {count} days so far"
       }
     }
@@ -302,7 +302,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{amount} in {count} payments",
+        "countPlural=one": "{amount} in {count} payment",
         "countPlural=other": "{amount} in {count} payments"
       }
     }
@@ -319,7 +319,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} transactions, in {currency}. Sharing sends a sentence without amounts.",
+        "countPlural=one": "{count} transaction, in {currency}. Sharing sends a sentence without amounts.",
         "countPlural=other": "{count} transactions, in {currency}. Sharing sends a sentence without amounts."
       }
     }
@@ -329,7 +329,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} transactions so far this year, in {currency}. Sharing sends a sentence without amounts.",
+        "countPlural=one": "{count} transaction so far this year, in {currency}. Sharing sends a sentence without amounts.",
         "countPlural=other": "{count} transactions so far this year, in {currency}. Sharing sends a sentence without amounts."
       }
     }

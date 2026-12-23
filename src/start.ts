@@ -4,6 +4,10 @@ import {
   createStart,
 } from '@tanstack/react-start'
 import { setResponseHeaders } from '@tanstack/react-start/server'
+import { DrizzleQueryError } from 'drizzle-orm/errors'
+
+import { isDatabaseError } from '@/lib/database-error'
+import { m } from '@/paraglide/messages.js'
 
 // Server functions that change data are POST requests; only those need the origin check.
 // Page loads stay open to links from other sites. Behind the Cloudflare Tunnel the app sees
@@ -90,6 +94,26 @@ const requestLog = createMiddleware().server(async ({ request, next }) => {
   }
 })
 
+// An error thrown by a server function reaches the browser with its message, and pages show
+// it. Our own messages are meant for that; a database error holds the SQL and its values.
+const hideDatabaseErrors = createMiddleware({ type: 'function' }).server(
+  async ({ next }) => {
+    try {
+      return await next()
+    } catch (error) {
+      if (!isDatabaseError(error)) throw error
+      // Without the values, which can be payee names and notes.
+      console.error(
+        ...(error instanceof DrizzleQueryError
+          ? [error.query, error.cause]
+          : [error]),
+      )
+      throw new Error(m.acct_error_generic())
+    }
+  },
+)
+
 export const startInstance = createStart(() => ({
   requestMiddleware: [requestLog, csrf, securityHeaders],
+  functionMiddleware: [hideDatabaseErrors],
 }))

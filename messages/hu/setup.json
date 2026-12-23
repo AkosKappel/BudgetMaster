@@ -294,6 +294,7 @@
   "setup_import_meta_title": "Importálás | BudgetMaster",
   "setup_import_title": "Importálás",
   "setup_import_no_rows": "A fájlban nincs importálható sor.",
+  "setup_import_too_many": "A fájl több mint {max} sort tartalmaz. Oszd fel, és importáld részenként.",
   "setup_import_review_failed": "Nem sikerült ellenőrizni a sorokat.",
   "setup_import_failed": "Nem sikerült importálni. Próbáld újra.",
   "setup_import_done": [

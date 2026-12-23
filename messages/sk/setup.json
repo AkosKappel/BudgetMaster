@@ -312,6 +312,7 @@
   "setup_import_meta_title": "Import | BudgetMaster",
   "setup_import_title": "Import",
   "setup_import_no_rows": "Súbor neobsahuje žiadne riadky na import.",
+  "setup_import_too_many": "Súbor má viac ako {max} riadkov. Rozdeľ ho a importuj po častiach.",
   "setup_import_review_failed": "Riadky sa nepodarilo skontrolovať.",
   "setup_import_failed": "Import sa nepodaril. Skús to znova.",
   "setup_import_done": [

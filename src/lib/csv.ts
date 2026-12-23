@@ -20,6 +20,16 @@ export function toCsv(rows: (string | number | null)[][]) {
     .join('\r\n')
 }
 
+// Bank exports come as UTF-8 or, from many Slovak, Czech and Hungarian banks, as Windows-1250.
+// Accented letters in the latter are almost never valid UTF-8.
+export function decodeCsv(bytes: ArrayBuffer | Uint8Array) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return new TextDecoder('windows-1250').decode(bytes)
+  }
+}
+
 // Reads a bank export: quoted fields (with "" for a quote and line breaks inside quotes),
 // CRLF or LF, and the delimiter banks use most (comma, semicolon or tab), guessed from the
 // first line. Empty lines are skipped.

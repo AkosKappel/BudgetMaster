@@ -71,7 +71,13 @@ const FILLER = new Set([
   'zaplatil',
   'zaplatila',
 ])
-const AMOUNT = /^([+-]?)[€$£]?(\d+(?:[.,]\d{1,2})?)(?:€|eur|usd|\$|£)?$/i
+const CURRENCY =
+  'eur|usd|gbp|chf|czk|huf|pln|sek|nok|dkk|cad|aud|jpy|kč|ft|zł|[€$£¥]'
+const AMOUNT = new RegExp(
+  `^([+-]?)[€$£¥]?(\\d+(?:[.,]\\d{1,2})?)(?:${CURRENCY})?$`,
+  'i',
+)
+const CURRENCY_WORD = new RegExp(`^(?:${CURRENCY})\\.?$`, 'i')
 
 // Lower case without accents: "Včera" becomes "vcera".
 const plain = (word: string) =>
@@ -105,12 +111,20 @@ export function parseQuickEntry(
   const entry: QuickEntry = {}
   const rest: string[] = []
   const lower = (s: string) => s.trim().toLowerCase()
+  let afterAmount = false
 
   for (const word of text.trim().split(/\s+/).filter(Boolean)) {
     const key = lower(word)
+    // "800 Ft": the wallet decides the currency, so the word only must not become the payee.
+    if (afterAmount && CURRENCY_WORD.test(word)) {
+      afterAmount = false
+      continue
+    }
+    afterAmount = false
     const amount = AMOUNT.exec(word)
     if (!entry.amount && amount) {
       entry.amount = amount[2]
+      afterAmount = true
       if (amount[1] === '+') entry.type = 'income'
       continue
     }

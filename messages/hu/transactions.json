@@ -122,7 +122,7 @@
   "txn_ai_daily_limit": "Mára elég volt az AI-kérésekből. Próbáld újra holnap.",
   "txn_ai_ask": "Kérdezd Claude-ot",
   "txn_ai_asking": "Kérdezés",
-  "txn_ai_ask_hint": "A „Kérdezd Claude-ot\" ezt a sort, valamint a számláid és kategóriáid nevét küldi el az Anthropicnak.",
+  "txn_ai_ask_hint": "A „Kérdezd Claude-ot” ezt a sort, valamint a számláid és kategóriáid nevét küldi el az Anthropicnak.",
   "txn_ai_read_failed": "Claude nem tudta értelmezni ezt a sort.",
   "txn_ai_suggest": "Javaslat",
   "txn_ai_suggest_label": "Kategória javaslata ehhez: {payee}, Claude segítségével",

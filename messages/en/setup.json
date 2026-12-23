@@ -294,6 +294,7 @@
   "setup_import_meta_title": "Import | BudgetMaster",
   "setup_import_title": "Import",
   "setup_import_no_rows": "The file has no rows to import.",
+  "setup_import_too_many": "The file has more than {max} rows. Split it and import the parts one by one.",
   "setup_import_review_failed": "Could not check the rows.",
   "setup_import_failed": "Could not import. Try again.",
   "setup_import_done": [
@@ -328,7 +329,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "Review {count} rows",
+        "countPlural=one": "Review {count} row",
         "countPlural=other": "Review {count} rows"
       }
     }
@@ -372,7 +373,7 @@
       ],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "Deletes the {count} transactions it created from {wallet}, including any you have edited since.",
+        "countPlural=one": "Deletes the {count} transaction it created from {wallet}, even if you have edited it since.",
         "countPlural=other": "Deletes the {count} transactions it created from {wallet}, including any you have edited since."
       }
     }

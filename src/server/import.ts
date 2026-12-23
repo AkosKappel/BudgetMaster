@@ -20,7 +20,7 @@ import {
   transaction,
   wallet,
 } from '@/db/schema'
-import { headerKey, importMappingSchema } from '@/lib/import'
+import { headerKey, IMPORT_MAX_ROWS, importMappingSchema } from '@/lib/import'
 import { ledgerDate } from '@/lib/ledger-date'
 import { addDays } from '@/lib/recurrence'
 import { ruleFor } from '@/lib/rules'
@@ -28,8 +28,6 @@ import { m } from '@/paraglide/messages.js'
 import { authMiddleware, readAuthMiddleware } from '@/server/auth'
 import { requireMembership, requireWriter } from '@/server/membership'
 import { spaceInput } from '@/server/spaces'
-
-const MAX_ROWS = 1000
 
 const headerInput = z.array(z.string().max(200)).min(1).max(100)
 
@@ -88,7 +86,7 @@ export const reviewImport = createServerFn({ method: 'POST' })
   .validator(
     spaceInput.extend({
       walletId: z.uuid(),
-      rows: z.array(stagedRow).min(1).max(MAX_ROWS),
+      rows: z.array(stagedRow).min(1).max(IMPORT_MAX_ROWS),
     }),
   )
   .handler(async ({ context, data }) => {
@@ -189,7 +187,7 @@ export const importTransactions = createServerFn({ method: 'POST' })
       rows: z
         .array(stagedRow.extend({ categoryId: z.uuid() }))
         .min(1)
-        .max(MAX_ROWS),
+        .max(IMPORT_MAX_ROWS),
       fileName: z.string().max(200).optional(),
       // Remembered for the next file with the same header row.
       layout: z

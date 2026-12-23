@@ -3,6 +3,9 @@ import { z } from 'zod'
 // Turning a bank's CSV columns into transactions. Pure functions, shared by the import
 // page and its tests.
 
+// What the server takes in one import; the page says so before sending more.
+export const IMPORT_MAX_ROWS = 1000
+
 export const DATE_FORMATS = [
   'YYYY-MM-DD',
   'DD.MM.YYYY',

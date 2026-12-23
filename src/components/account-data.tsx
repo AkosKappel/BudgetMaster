@@ -34,6 +34,8 @@ function download(name: string, type: string, content: string) {
 
 const fileName = (name: string) =>
   name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')

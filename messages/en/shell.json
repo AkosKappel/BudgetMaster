@@ -84,7 +84,7 @@
       ],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} members, you are {role}",
+        "countPlural=one": "{count} member, you are {role}",
         "countPlural=other": "{count} members, you are {role}"
       }
     }

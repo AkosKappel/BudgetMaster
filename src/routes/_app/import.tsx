@@ -23,13 +23,14 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { parseCsv } from '@/lib/csv'
+import { decodeCsv, parseCsv } from '@/lib/csv'
 import { formatShortDate } from '@/lib/format-date'
 import {
   DATE_FORMATS,
   type DateFormat,
   fitsHeader,
   guessDateFormat,
+  IMPORT_MAX_ROWS,
   type ImportMapping,
   parseDate,
   parseSignedAmount,
@@ -104,12 +105,12 @@ function guessMapping(header: string[], rows: string[][]): Mapping {
         .map((r) => r[date] ?? '')
         .filter(Boolean),
     ),
-    amount: find(/amount|betrag|suma|összeg|value/i, 1),
-    outColumn: find(/debit|out|withdraw|výdav/i, 1),
-    inColumn: find(/credit|in\b|deposit|príjem/i, 2),
+    amount: find(/amount|betrag|suma|čiastka|összeg|value/i, 1),
+    outColumn: find(/debit|out|withdraw|výdav|terhelés/i, 1),
+    inColumn: find(/credit|in\b|deposit|príjem\b|jóváírás/i, 2),
     split: false,
     payee: find(
-      /payee|description|merchant|name|counterparty|partner|popis|empfänger/i,
+      /payee|description|merchant|name|counterparty|partner|popis|príjemca|protistrana|empfänger|kedvezményezett|megnevezés|közlemény/i,
       -1,
     ),
   }
@@ -194,7 +195,7 @@ function Import() {
         setReadingPdf(false)
       }
     } else {
-      parsed = parseCsv(await file.text())
+      parsed = parseCsv(decodeCsv(await file.arrayBuffer()))
     }
     if (parsed.length < 2) {
       setError(m.setup_import_no_rows())
@@ -436,9 +437,19 @@ function Import() {
             })}
             {readable.length < rows.length && m.setup_import_unreadable_hint()}
           </p>
+          {readable.length > IMPORT_MAX_ROWS && (
+            <FormError
+              message={m.setup_import_too_many({ max: IMPORT_MAX_ROWS })}
+            />
+          )}
           <Button
             className="w-fit"
-            disabled={pending || readable.length === 0 || !walletId}
+            disabled={
+              pending ||
+              readable.length === 0 ||
+              readable.length > IMPORT_MAX_ROWS ||
+              !walletId
+            }
             onClick={review}
           >
             <Upload />

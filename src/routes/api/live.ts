@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
 import { db } from '@/db'
 import { spaceMember } from '@/db/schema'
@@ -18,11 +18,15 @@ export const Route = createFileRoute('/api/live')({
       GET: async ({ request }) => {
         const session = await auth.api.getSession({ headers: request.headers })
         if (!session) return new Response('Not signed in', { status: 401 })
-        const memberships = await db
-          .select({ spaceId: spaceMember.spaceId })
-          .from(spaceMember)
-          .where(eq(spaceMember.userId, session.user.id))
-        const spaces = new Set(memberships.map((m) => m.spaceId))
+        // Checked per change: a stream stays open while the user joins and leaves spaces.
+        const isMember = async (spaceId: string) =>
+          (await db.$count(
+            spaceMember,
+            and(
+              eq(spaceMember.userId, session.user.id),
+              eq(spaceMember.spaceId, spaceId),
+            ),
+          )) > 0
 
         const encoder = new TextEncoder()
         let stop = () => {}
@@ -36,7 +40,9 @@ export const Route = createFileRoute('/api/live')({
               }
             }
             const unsubscribe = onChange((spaceId) => {
-              if (spaces.has(spaceId)) send(`data: ${spaceId}\n\n`)
+              isMember(spaceId)
+                .then((member) => member && send(`data: ${spaceId}\n\n`))
+                .catch((error) => console.error(error))
             })
             const heartbeat = setInterval(
               () => send(': ping\n\n'),

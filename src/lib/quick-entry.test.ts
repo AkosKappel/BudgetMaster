@@ -94,3 +94,17 @@ test('reads Slovak date, weekday, income and filler words', () => {
     payee: 'Mamy',
   })
 })
+
+test('the currency may follow the amount, attached or as its own word', () => {
+  for (const line of [
+    'Spar 800ft',
+    'Spar 800 Ft',
+    'Spar 800 HUF',
+    'Spar 800 Kč',
+  ])
+    assert.deepEqual(parseQuickEntry(line, options), {
+      amount: '800',
+      payee: 'Spar',
+    })
+  assert.equal(parseQuickEntry('Ft Myers 20', options).payee, 'Ft Myers')
+})
