@@ -6,6 +6,10 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # A stray release from 2025, older than 0.9 despite its number.
+    ignore:
+      - dependency-name: "@tanstack/react-pacer-devtools"
+        versions: ["0.14.0"]
     groups:
       tanstack:
         patterns:
