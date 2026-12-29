@@ -112,9 +112,8 @@ test('prices you pay compare regular payees with a year ago', async ({
   await page.goto('/reports')
   const prices = page.getByRole('region', { name: 'Prices you pay' })
   await expect(prices.getByText(/regular payees/)).toBeVisible()
-  await expect(
-    prices.getByRole('listitem').filter({ hasText: 'Netflix' }),
-  ).toContainText('→')
+  // Only the biggest moves are listed, and the demo's random amounts decide which payees those are.
+  await expect(prices.getByRole('listitem').first()).toContainText('→')
 })
 
 test('year in review sums up the year and switches years', async ({ page }) => {
