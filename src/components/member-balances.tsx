@@ -6,7 +6,7 @@ import { formatShortDate } from '@/lib/format-date'
 import { formatMoney } from '@/lib/money'
 import { balancesQuery } from '@/lib/queries'
 import { m } from '@/paraglide/messages.js'
-import { recordSettlement } from '@/server/balances'
+import { recordSettlement, undoSettlement } from '@/server/balances'
 
 // Who owes whom in a shared space (I-09): expenses a member paid from their own money,
 // shared equally, minus what was paid back.
@@ -17,6 +17,18 @@ export function MemberBalances({ spaceId }: { spaceId: string }) {
     mutationFn: recordSettlement,
     onSuccess: () => {
       toast.success(m.acct_balances_recorded())
+      return queryClient.invalidateQueries(balancesQuery(spaceId))
+    },
+    onError: (e) => {
+      toast.error(e.message)
+      // Someone else may have recorded it: show the balances as they are now.
+      return queryClient.invalidateQueries(balancesQuery(spaceId))
+    },
+  })
+  const undo = useMutation({
+    mutationFn: undoSettlement,
+    onSuccess: () => {
+      toast.success(m.acct_balances_undone())
       return queryClient.invalidateQueries(balancesQuery(spaceId))
     },
     onError: (e) => toast.error(e.message),
@@ -102,26 +114,39 @@ export function MemberBalances({ spaceId }: { spaceId: string }) {
             {m.acct_balances_paid_back()}
           </h3>
           <ul>
-            {data.recentSettlements.map((s) => (
-              <li key={s.id}>
-                {formatShortDate(s.date)}:{' '}
-                {s.fromUserId === me
-                  ? m.acct_balances_you_paid({
-                      to: s.toName,
-                      amount: money(s.amount),
-                    })
+            {data.recentSettlements.map((s) => {
+              const amount = money(s.amount)
+              const text =
+                s.fromUserId === me
+                  ? m.acct_balances_you_paid({ to: s.toName, amount })
                   : s.toUserId === me
-                    ? m.acct_balances_paid_you({
-                        from: s.fromName,
-                        amount: money(s.amount),
-                      })
+                    ? m.acct_balances_paid_you({ from: s.fromName, amount })
                     : m.acct_balances_paid({
                         from: s.fromName,
                         to: s.toName,
-                        amount: money(s.amount),
-                      })}
-              </li>
-            ))}
+                        amount,
+                      })
+              return (
+                <li key={s.id} className="flex items-center gap-3 py-1">
+                  <span className="min-w-0 flex-1">
+                    {formatShortDate(s.date)}: {text}
+                  </span>
+                  {data.canWrite && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={m.acct_balances_undo_label({ payment: text })}
+                      disabled={undo.isPending}
+                      onClick={() =>
+                        undo.mutate({ data: { spaceId, id: s.id } })
+                      }
+                    >
+                      {m.acct_changes_undo()}
+                    </Button>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         </div>
       )}

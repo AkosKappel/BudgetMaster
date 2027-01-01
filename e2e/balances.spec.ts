@@ -45,7 +45,6 @@ test('an expense paid by one member shows who owes whom, and can be settled', as
   await confirmEmail(flatmate, email, invitePath)
   await flatmate.getByRole('button', { name: 'Join E2E Split' }).click()
   await expect(flatmate).not.toHaveURL(/\/invite\//)
-  await other.close()
 
   // The owner adds a wallet and an expense they paid themselves.
   await page.goto('/wallets')
@@ -73,10 +72,50 @@ test('an expense paid by one member shows who owes whom, and can be settled', as
   const balances = page.getByRole('region', { name: 'Balances' })
   await expect(balances).toContainText('gets back €40.00')
   await expect(balances).toContainText('Flatmate pays you €40.00')
+
+  // Both press "Mark as paid"; the flatmate's page does not hear of the other press.
+  await flatmate.route('**/api/live', (route) => route.abort())
+  await flatmate.goto(new URL(page.url()).pathname)
+  const theirs = flatmate.getByRole('region', { name: 'Balances' })
+  await expect(theirs).toContainText('You pay Demo user €40.00')
   await balances.getByRole('button', { name: 'Mark as paid' }).click()
   await expect(page.getByText('Payment recorded')).toBeVisible()
+  await theirs.getByRole('button', { name: 'Mark as paid' }).click()
+  await expect(flatmate.getByText(/already marked as paid/)).toBeVisible()
   await expect(balances).not.toContainText('owes')
-  await expect(balances).toContainText('Flatmate paid you €40.00')
+  const paid = balances.getByText('Flatmate paid you €40.00')
+  await expect(paid).toHaveCount(1)
+  await expect(theirs.getByText('You paid Demo user €40.00')).toHaveCount(1)
+
+  // Undone, the debt is open again.
+  await balances.getByRole('button', { name: /^Undo: Flatmate/ }).click()
+  await expect(page.getByText('Payment undone')).toBeVisible()
+  await expect(paid).toHaveCount(0)
+  await expect(balances).toContainText('Flatmate pays you €40.00')
+  // At the same moment: still one payment.
+  await flatmate.reload()
+  await expect(theirs).toContainText('You pay Demo user €40.00')
+  await Promise.all(
+    [balances, theirs].map((region) =>
+      region.getByRole('button', { name: 'Mark as paid' }).click(),
+    ),
+  )
+  await expect(theirs.getByText('You paid Demo user €40.00')).toHaveCount(1)
+  await page.reload()
+  await expect(paid).toHaveCount(1)
+
+  // What was settled stays settled when the flatmate deletes their account.
+  await flatmate.goto('/settings')
+  await flatmate.getByRole('button', { name: 'Delete account' }).click()
+  const confirm = flatmate.getByRole('dialog')
+  await confirm.getByLabel('Your password').fill('a-long-password-1')
+  await confirm.getByRole('button', { name: /delete/i }).click()
+  await expect(flatmate).toHaveURL(/sign-in|start/)
+  await other.close()
+  await page.reload()
+  await expect(balances).toContainText('A former member paid you €40.00')
+  await expect(balances).toContainText('settled up')
+  await expect(balances).not.toContainText('gets back')
 
   // Signing up keeps the demo, including who paid what.
   await page.goto('/sign-up')
@@ -87,6 +126,7 @@ test('an expense paid by one member shows who owes whom, and can be settled', as
   await expect(page).not.toHaveURL(/sign-up/)
   await page.goto('/spaces')
   await page.getByRole('link', { name: /E2E Split/ }).click()
-  await expect(balances).toContainText('Flatmate paid you €40.00')
-  await expect(balances).not.toContainText('owes')
+  await expect(balances).toContainText('A former member paid you €40.00')
+  await expect(balances).toContainText('settled up')
+  await expect(balances).not.toContainText('gets back')
 })
