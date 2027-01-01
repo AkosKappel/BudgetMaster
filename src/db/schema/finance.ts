@@ -291,8 +291,12 @@ export const transaction = pgTable(
     // Who entered it; kept when that member leaves a shared space.
     createdBy: text().references(() => user.id, { onDelete: 'set null' }),
     // Shared spaces (I-09): the member who paid an expense out of their own pocket, so the
-    // others owe them a share. Null means shared money, such as a joint account.
-    paidBy: text().references(() => user.id, { onDelete: 'set null' }),
+    // others owe them a share. Null means shared money, such as a joint account. Not a
+    // reference: the debts of the others stay the same when the payer deletes their account.
+    paidBy: text(),
+    // Who shares that expense, in the order they joined (src/lib/balances.ts). Empty for one
+    // whose payer had left before this was stored: it counts for nobody.
+    sharedBy: text().array(),
     // Set for rows from a statement import, so the import can be undone.
     importId: uuid().references((): AnyPgColumn => importBatch.id, {
       onDelete: 'set null',
@@ -422,6 +426,8 @@ export interface DeletedTransaction {
   createdBy: string | null
   // Missing in snapshots from before I-09.
   paidBy?: string | null
+  // Missing in snapshots from before it was stored.
+  sharedBy?: string[] | null
   recurringRuleId: string | null
   importId: string | null
   tagIds: string[]
@@ -517,20 +523,20 @@ export const exchangeRate = pgTable(
 )
 
 // A member paying another back in a shared space (I-09). Not a transaction: the money moves
-// outside the space's wallets, only the balances between members change.
+// outside the space's wallets, only the balances between members change. The two are not
+// references: a debt stays settled when one of them deletes their account.
 export const settlement = pgTable(
   'settlement',
   {
     id: id(),
     spaceId: spaceId(),
-    fromUserId: text()
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-    toUserId: text()
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    fromUserId: text().notNull(),
+    toUserId: text().notNull(),
     amount: money().notNull(),
     date: date().notNull(),
+    // From before shares were stored, with someone who had already left: balances leave it
+    // out, as they did then.
+    ignored: boolean().default(false).notNull(),
     createdBy: text().references(() => user.id, { onDelete: 'set null' }),
     ...timestamps,
   },

@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 
 import { db } from '@/db'
 import { space, spaceMember } from '@/db/schema'
@@ -40,6 +40,16 @@ export async function requireWriter(
   if (space.role === 'viewer') throw new Error(message)
   return space
 }
+
+// Everyone in the space, in the order they joined.
+export const memberIds = async (spaceId: string) =>
+  (
+    await db
+      .select({ id: spaceMember.userId })
+      .from(spaceMember)
+      .where(eq(spaceMember.spaceId, spaceId))
+      .orderBy(asc(spaceMember.createdAt), asc(spaceMember.userId))
+  ).map((member) => member.id)
 
 // Start of every report: the space, the user's today, recurring payments booked up to it and
 // exchange rates fetched, so totals include everything due and convert other currencies.

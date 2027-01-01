@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt, or } from 'drizzle-orm'
+import { and, eq, inArray, lt, or, sql } from 'drizzle-orm'
 
 import { db } from '@/db'
 import { seedPersonalDemo } from '@/db/demo-data'
@@ -150,10 +150,29 @@ export async function keepDemoData(demoUserId: string, newUserId: string) {
       .update(transaction)
       .set({ paidBy: newUserId })
       .where(eq(transaction.paidBy, demoUserId))
+    // Someone who was in the space with both accounts then has two shares, as booked.
+    await tx
+      .update(transaction)
+      .set({
+        sharedBy: sql`array_replace(${transaction.sharedBy}, ${demoUserId}, ${newUserId})`,
+      })
+      .where(sql`${demoUserId} = any(${transaction.sharedBy})`)
     await tx
       .update(activityEvent)
       .set({ userId: newUserId })
       .where(eq(activityEvent.userId, demoUserId))
+    // The snapshots in it name the payer and who shared, for an undo or a restore.
+    await tx
+      .update(activityEvent)
+      .set({
+        details: sql`replace(${activityEvent.details}::text, ${demoUserId}, ${newUserId})::jsonb`,
+      })
+      .where(
+        and(
+          inArray(activityEvent.spaceId, spacesOf(newUserId)),
+          sql`position(${demoUserId} in ${activityEvent.details}::text) > 0`,
+        ),
+      )
     await tx
       .update(receipt)
       .set({ createdBy: newUserId })

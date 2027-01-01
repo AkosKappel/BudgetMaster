@@ -27,12 +27,17 @@ import {
   wallet,
 } from '@/db/schema'
 import { env } from '@/env'
+import { sharersOf } from '@/lib/balances'
 import { ledgerDate } from '@/lib/ledger-date'
 import { m } from '@/paraglide/messages.js'
 import { logActivity } from '@/server/activity-log'
 import { authMiddleware } from '@/server/auth'
 import { escapeLike } from '@/server/ledger'
-import { requireMembership, requireWriter } from '@/server/membership'
+import {
+  memberIds,
+  requireMembership,
+  requireWriter,
+} from '@/server/membership'
 import { checkMovement } from '@/server/movement'
 import { spaceInput } from '@/server/spaces'
 import {
@@ -212,7 +217,7 @@ async function prepare(userId: string, input: ValidInput) {
   }
   const splitCategoryIds = [...new Set(input.splits.map((p) => p.categoryId))]
   const paidBy = input.type === 'expense' ? input.paidBy : null
-  const [movement, tags, splitCategories, payer] = await Promise.all([
+  const [movement, tags, splitCategories, members] = await Promise.all([
     checkMovement(space.id, input, { split }),
     input.tagIds.length
       ? db
@@ -231,22 +236,12 @@ async function prepare(userId: string, input: ValidInput) {
             ),
           )
       : Promise.resolve([]),
-    paidBy
-      ? db
-          .select({ userId: spaceMember.userId })
-          .from(spaceMember)
-          .where(
-            and(
-              eq(spaceMember.spaceId, space.id),
-              eq(spaceMember.userId, paidBy),
-            ),
-          )
-      : Promise.resolve([]),
+    paidBy ? memberIds(space.id) : Promise.resolve([]),
   ])
   // A payer who left the space stays on the expenses they already paid.
   if (
     paidBy &&
-    payer.length === 0 &&
+    !members.includes(paidBy) &&
     !(await db.$count(
       transaction,
       and(
@@ -271,6 +266,7 @@ async function prepare(userId: string, input: ValidInput) {
 
   return {
     space,
+    members,
     row: {
       id: input.id,
       spaceId: space.id,
@@ -296,12 +292,19 @@ export const createTransaction = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(transactionInput)
   .handler(async ({ context, data }) => {
-    const { row, tagIds, splits } = await prepare(context.user.id, data)
+    const { row, tagIds, splits, members } = await prepare(
+      context.user.id,
+      data,
+    )
     await db.transaction(async (tx) => {
       // A retried request with the same id is a no-op.
       const inserted = await tx
         .insert(transaction)
-        .values({ ...row, createdBy: context.user.id })
+        .values({
+          ...row,
+          sharedBy: sharersOf(row.paidBy, members),
+          createdBy: context.user.id,
+        })
         .onConflictDoNothing({ target: transaction.id })
         .returning({ id: transaction.id })
       if (inserted.length)
@@ -325,12 +328,21 @@ export const updateTransaction = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(transactionInput)
   .handler(async ({ context, data }) => {
-    const { row, tagIds, splits } = await prepare(context.user.id, data)
+    const { row, tagIds, splits, members } = await prepare(
+      context.user.id,
+      data,
+    )
     const { id, spaceId, ...changes } = row
     await db.transaction(async (tx) => {
       const previous = await snapshotOf(tx, spaceId, id)
       if (!previous) throw new Error(m.txn_not_found())
-      await tx.update(transaction).set(changes).where(eq(transaction.id, id))
+      await tx
+        .update(transaction)
+        .set({
+          ...changes,
+          sharedBy: sharersOf(row.paidBy, members, previous),
+        })
+        .where(eq(transaction.id, id))
       await logActivity(tx, context.user.id, 'updated', row, {
         before: {
           payee: previous.payee,
@@ -392,7 +404,12 @@ export const restoreTransaction = createServerFn({ method: 'POST' })
       amount: details.amount,
       payee: details.payee,
     })
-    const row = { id: event.transactionId, spaceId: space.id, ...fields }
+    const row = {
+      id: event.transactionId,
+      spaceId: space.id,
+      ...fields,
+      sharedBy: sharersOf(fields.paidBy, await memberIds(space.id), snapshot),
+    }
     await db.transaction(async (tx) => {
       const inserted = await tx
         .insert(transaction)
@@ -422,6 +439,7 @@ export const undoChange = createServerFn({ method: 'POST' })
     const previous = event?.details.previous
     if (!event || !previous) throw new Error(m.txn_undo_change_unavailable())
     const { fields, tagIds, splits } = await revive(space.id, previous)
+    const members = await memberIds(space.id)
     const id = event.transactionId
     await db.transaction(async (tx) => {
       const [newest] = await tx
@@ -433,7 +451,15 @@ export const undoChange = createServerFn({ method: 'POST' })
       if (newest?.id !== event.id) throw new Error(m.txn_changed_since())
       const current = await snapshotOf(tx, space.id, id)
       if (!current) throw new Error(m.txn_not_found())
-      await tx.update(transaction).set(fields).where(eq(transaction.id, id))
+      // A change logged before shares were stored: the expense has them now.
+      const shares = previous.sharedBy ? previous : current
+      await tx
+        .update(transaction)
+        .set({
+          ...fields,
+          sharedBy: sharersOf(fields.paidBy, members, shares),
+        })
+        .where(eq(transaction.id, id))
       await writeLinks(tx, space.id, id, tagIds, splits)
       await logActivity(
         tx,

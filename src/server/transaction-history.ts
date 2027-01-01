@@ -60,6 +60,7 @@ export async function snapshotOf(
     note: row.note,
     createdBy: row.createdBy,
     paidBy: row.paidBy,
+    sharedBy: row.sharedBy,
     recurringRuleId: row.recurringRuleId,
     importId: row.importId,
     tagIds: tags.map((t) => t.tagId),
@@ -68,7 +69,7 @@ export async function snapshotOf(
 }
 
 // Checks that a snapshot can be written back: its wallets and categories must still exist.
-// Links to a recurring rule, an import, tags or a user that are gone since are dropped.
+// Links to a recurring rule, an import, tags or an author that are gone since are dropped.
 export async function revive(spaceId: string, snapshot: TransactionSnapshot) {
   const walletIds = [snapshot.walletId, snapshot.toWalletId].filter(
     (id): id is string => id !== null,
@@ -77,56 +78,55 @@ export async function revive(spaceId: string, snapshot: TransactionSnapshot) {
     snapshot.categoryId,
     ...snapshot.splits.map((p) => p.categoryId),
   ].filter((id): id is string => id !== null)
-  const userIds = [snapshot.createdBy, snapshot.paidBy].filter(
-    (id): id is string => Boolean(id),
-  )
-  const [wallets, categories, rules, imports, tags, users] = await Promise.all([
-    db
-      .select({ id: wallet.id })
-      .from(wallet)
-      .where(and(eq(wallet.spaceId, spaceId), inArray(wallet.id, walletIds))),
-    categoryIds.length
-      ? db
-          .select({ id: category.id })
-          .from(category)
-          .where(
-            and(
-              eq(category.spaceId, spaceId),
-              inArray(category.id, categoryIds),
-            ),
-          )
-      : Promise.resolve([]),
-    snapshot.recurringRuleId
-      ? db
-          .select({ id: recurringRule.id })
-          .from(recurringRule)
-          .where(eq(recurringRule.id, snapshot.recurringRuleId))
-      : Promise.resolve([]),
-    snapshot.importId
-      ? db
-          .select({ id: importBatch.id })
-          .from(importBatch)
-          .where(eq(importBatch.id, snapshot.importId))
-      : Promise.resolve([]),
-    snapshot.tagIds.length
-      ? db
-          .select({ id: tag.id })
-          .from(tag)
-          .where(
-            and(eq(tag.spaceId, spaceId), inArray(tag.id, snapshot.tagIds)),
-          )
-      : Promise.resolve([]),
-    userIds.length
-      ? db.select({ id: user.id }).from(user).where(inArray(user.id, userIds))
-      : Promise.resolve([]),
-  ])
+  const [wallets, categories, rules, imports, tags, authors] =
+    await Promise.all([
+      db
+        .select({ id: wallet.id })
+        .from(wallet)
+        .where(and(eq(wallet.spaceId, spaceId), inArray(wallet.id, walletIds))),
+      categoryIds.length
+        ? db
+            .select({ id: category.id })
+            .from(category)
+            .where(
+              and(
+                eq(category.spaceId, spaceId),
+                inArray(category.id, categoryIds),
+              ),
+            )
+        : Promise.resolve([]),
+      snapshot.recurringRuleId
+        ? db
+            .select({ id: recurringRule.id })
+            .from(recurringRule)
+            .where(eq(recurringRule.id, snapshot.recurringRuleId))
+        : Promise.resolve([]),
+      snapshot.importId
+        ? db
+            .select({ id: importBatch.id })
+            .from(importBatch)
+            .where(eq(importBatch.id, snapshot.importId))
+        : Promise.resolve([]),
+      snapshot.tagIds.length
+        ? db
+            .select({ id: tag.id })
+            .from(tag)
+            .where(
+              and(eq(tag.spaceId, spaceId), inArray(tag.id, snapshot.tagIds)),
+            )
+        : Promise.resolve([]),
+      snapshot.createdBy
+        ? db
+            .select({ id: user.id })
+            .from(user)
+            .where(eq(user.id, snapshot.createdBy))
+        : Promise.resolve([]),
+    ])
   if (
     wallets.length !== new Set(walletIds).size ||
     categories.length !== new Set(categoryIds).size
   )
     throw new Error(m.txn_restore_missing())
-  const existing = (id: string | null | undefined) =>
-    users.find((u) => u.id === id)?.id ?? null
   return {
     fields: {
       type: snapshot.type,
@@ -138,8 +138,8 @@ export async function revive(spaceId: string, snapshot: TransactionSnapshot) {
       toAmount: snapshot.toAmount,
       payee: snapshot.payee,
       note: snapshot.note,
-      createdBy: existing(snapshot.createdBy),
-      paidBy: existing(snapshot.paidBy),
+      createdBy: authors[0]?.id ?? null,
+      paidBy: snapshot.paidBy ?? null,
       recurringRuleId: rules[0]?.id ?? null,
       importId: imports[0]?.id ?? null,
     },

@@ -19,7 +19,7 @@ const membersOf = (spaceId: string) =>
     .from(spaceMember)
     .innerJoin(user, eq(user.id, spaceMember.userId))
     .where(eq(spaceMember.spaceId, spaceId))
-    .orderBy(asc(spaceMember.createdAt))
+    .orderBy(asc(spaceMember.createdAt), asc(spaceMember.userId))
 
 // Balances between the members of a shared space and the payments that would clear them.
 // Like budgets, other currencies count at the day's exchange rate (I-05).
@@ -34,6 +34,7 @@ export const getBalances = createServerFn({ method: 'GET' })
       db
         .select({
           paidBy: transaction.paidBy,
+          sharedBy: transaction.sharedBy,
           // Other currencies at the day's rate (I-05); without one the expense stays out.
           amount: converted(
             transaction.amount,
@@ -66,6 +67,7 @@ export const getBalances = createServerFn({ method: 'GET' })
           toUserId: settlement.toUserId,
           amount: settlement.amount,
           date: settlement.date,
+          ignored: settlement.ignored,
         })
         .from(settlement)
         .where(eq(settlement.spaceId, space.id))
@@ -75,7 +77,7 @@ export const getBalances = createServerFn({ method: 'GET' })
     const balances = memberBalances(
       members.map((m) => m.id),
       expenses.flatMap((e) => (e.paidBy ? [{ ...e, paidBy: e.paidBy }] : [])),
-      settlements,
+      settlements.filter((s) => !s.ignored),
     )
     const nameOf = (id: string) =>
       members.find((m) => m.id === id)?.name ?? m.acct_former_member()

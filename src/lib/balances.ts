@@ -1,9 +1,13 @@
 // Who owes whom in a shared space (I-09). An expense paid by one member out of their own
-// pocket is shared equally by all current members; a settlement moves money back.
+// pocket is shared equally by whoever was a member when it was booked; a settlement moves
+// money back. People who left keep their open debts, so balances of the others stay the same.
 
 export interface PaidExpense {
   paidBy: string
   amount: number
+  // Who shares it, in the order they joined; null for rows booked without (a version from
+  // before this was stored): the current members then share it.
+  sharedBy: string[] | null
 }
 
 export interface Settlement {
@@ -18,10 +22,26 @@ export interface Transfer {
   amount: number
 }
 
-// Net balance per member in minor units: positive means the others owe them. Shares are
-// whole minor units; the leftover cents go to the first members, so balances add up to 0.
-// Entries of members who left are skipped; a share list per expense would be needed to
-// keep their open balances.
+// Who shares an expense that is being booked or changed: everyone in the space now, but an
+// expense that already had its list keeps it, so a later edit does not bring in new members.
+// Null without a payer (shared money), or when one who left has no list to keep.
+export function sharersOf(
+  paidBy: string | null,
+  memberIds: string[],
+  previous?: { paidBy?: string | null; sharedBy?: string[] | null } | null,
+): string[] | null {
+  if (!paidBy) return null
+  if (
+    previous?.paidBy &&
+    previous.sharedBy &&
+    (previous.paidBy === paidBy || previous.sharedBy.includes(paidBy))
+  )
+    return previous.sharedBy
+  return memberIds.includes(paidBy) ? memberIds : null
+}
+
+// Net balance per person in minor units: positive means the others owe them. Shares are
+// whole minor units; the leftover cents go to the first ones, so balances add up to 0.
 export function memberBalances(
   memberIds: string[],
   expenses: PaidExpense[],
@@ -31,17 +51,17 @@ export function memberBalances(
   const add = (id: string, amount: number) =>
     balances.set(id, (balances.get(id) ?? 0) + amount)
 
-  for (const { paidBy, amount } of expenses) {
-    if (!balances.has(paidBy)) continue
+  for (const { paidBy, amount, sharedBy } of expenses) {
+    const sharers = sharedBy ?? (memberIds.includes(paidBy) ? memberIds : [])
+    if (sharers.length === 0) continue
     add(paidBy, amount)
-    const share = Math.floor(amount / memberIds.length)
-    const leftover = amount - share * memberIds.length
-    memberIds.forEach((id, i) => {
+    const share = Math.floor(amount / sharers.length)
+    const leftover = amount - share * sharers.length
+    sharers.forEach((id, i) => {
       add(id, -(share + (i < leftover ? 1 : 0)))
     })
   }
   for (const { fromUserId, toUserId, amount } of settlements) {
-    if (!balances.has(fromUserId) || !balances.has(toUserId)) continue
     add(fromUserId, amount)
     add(toUserId, -amount)
   }

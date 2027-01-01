@@ -176,6 +176,13 @@
       "when": 1798824341888,
       "tag": "0024_pause_rules_of_archived_wallets",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798830421467,
+      "tag": "0025_expense_shares",
+      "breakpoints": true
     }
   ]
 }
