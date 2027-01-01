@@ -45,7 +45,11 @@ export function RecurringForm({
   onSubmit: (values: RuleValues) => void
 }) {
   const { data: options } = useSuspenseQuery(formOptionsQuery(spaceId))
-  const firstWallet = options.wallets[0]
+  // The options leave archived wallets out; an existing rule keeps its own.
+  const wallets: NonNullable<RecurringRule['wallet']>[] = [...options.wallets]
+  for (const own of [rule?.wallet, rule?.toWallet])
+    if (own && !wallets.some((w) => w.id === own.id)) wallets.push(own)
+  const firstWallet = wallets[0]
   const initial: Partial<RuleValues> | undefined = rule ?? draft
   const [type, setType] = useState<RuleType>(initial?.type ?? 'expense')
   const [walletId, setWalletId] = useState(
@@ -53,12 +57,12 @@ export function RecurringForm({
   )
   const [toWalletId, setToWalletId] = useState(initial?.toWalletId ?? '')
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? '')
-  const wallet = options.wallets.find((w) => w.id === walletId)
+  const wallet = wallets.find((w) => w.id === walletId)
   const currency = wallet?.currency ?? 'EUR'
   const [amount, setAmount] = useState(
     initial?.amount ? toInputAmount(initial.amount, currency) : '',
   )
-  const toWallet = options.wallets.find((w) => w.id === toWalletId)
+  const toWallet = wallets.find((w) => w.id === toWalletId)
   const toCurrency =
     type === 'transfer' && toWallet && toWallet.currency !== currency
       ? toWallet.currency
@@ -184,7 +188,7 @@ export function RecurringForm({
             value={walletId}
             onChange={(e) => setWalletId(e.target.value)}
           >
-            {options.wallets.map((w) => (
+            {wallets.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name}
               </option>
@@ -205,7 +209,7 @@ export function RecurringForm({
             onChange={(e) => setToWalletId(e.target.value)}
           >
             <option value="">{m.setup_recurring_form_choose_wallet()}</option>
-            {options.wallets
+            {wallets
               .filter((w) => w.id !== walletId)
               .map((w) => (
                 <option key={w.id} value={w.id}>

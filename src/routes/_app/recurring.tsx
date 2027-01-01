@@ -145,7 +145,7 @@ function Recurring() {
             const Icon =
               rule.type === 'transfer' ? Repeat : iconFor(category?.icon)
             const color = category?.color ?? 'var(--muted-foreground)'
-            const currency = currencyOf(rule.walletId)
+            const currency = rule.wallet?.currency ?? space.baseCurrency
             const status = rule.paused
               ? m.setup_recurring_status_paused()
               : rule.nextDate

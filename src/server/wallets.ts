@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
-import { and, eq, ne, or, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, ne, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db } from '@/db'
@@ -17,6 +17,7 @@ import { currentDay } from '@/lib/today'
 import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
 import { requireMembership, requireWriter } from '@/server/membership'
+import { createDueTransactions } from '@/server/recurring-due'
 import { spaceInput } from '@/server/spaces'
 import { walletBalances } from '@/server/wallet-balances'
 
@@ -135,18 +136,36 @@ export const saveWallet = createServerFn({ method: 'POST' })
     return created
   })
 
-// Archived wallets leave balances, totals and pickers; their transactions stay.
+// Archived wallets leave balances, totals and pickers; their transactions stay. Recurring
+// rules on them are paused, after booking what is due up to today.
 export const setWalletArchived = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
   .validator(spaceInput.extend({ id: z.uuid(), archived: z.boolean() }))
   .handler(async ({ context, data }) => {
     const space = await requireWriter(context.user.id, data.spaceId)
-    const [updated] = await db
-      .update(wallet)
-      .set({ archivedAt: data.archived ? new Date() : null })
-      .where(and(eq(wallet.spaceId, space.id), eq(wallet.id, data.id)))
-      .returning({ id: wallet.id })
-    if (!updated) throw new Error(m.setup_wallets_not_found())
+    if (data.archived) await createDueTransactions(space.id, currentDay())
+    await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(wallet)
+        .set({ archivedAt: data.archived ? new Date() : null })
+        .where(and(eq(wallet.spaceId, space.id), eq(wallet.id, data.id)))
+        .returning({ id: wallet.id })
+      if (!updated) throw new Error(m.setup_wallets_not_found())
+      if (data.archived)
+        await tx
+          .update(recurringRule)
+          .set({ paused: true })
+          .where(
+            and(
+              eq(recurringRule.spaceId, space.id),
+              isNotNull(recurringRule.nextDate),
+              or(
+                eq(recurringRule.walletId, data.id),
+                eq(recurringRule.toWalletId, data.id),
+              ),
+            ),
+          )
+    })
   })
 
 // The order wallets appear in everywhere: balances, pickers and this page.

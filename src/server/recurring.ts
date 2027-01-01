@@ -4,6 +4,7 @@ import {
   asc,
   eq,
   gte,
+  inArray,
   isNotNull,
   isNull,
   lte,
@@ -12,7 +13,7 @@ import {
 } from 'drizzle-orm'
 import { z } from 'zod'
 
-import { db } from '@/db'
+import { db, type Tx } from '@/db'
 import { frequency, recurringRule, transaction, wallet } from '@/db/schema'
 import { ledgerDate } from '@/lib/ledger-date'
 import {
@@ -33,6 +34,24 @@ import { checkMovement } from '@/server/movement'
 import { createDueTransactions } from '@/server/recurring-due'
 import { spaceInput } from '@/server/spaces'
 
+// Archiving a wallet pauses its rules; nothing may book into it again until it is restored.
+async function requireOpenWallets(
+  within: typeof db | Tx,
+  spaceId: string,
+  rule: { walletId: string; toWalletId: string | null },
+) {
+  const ids = [rule.walletId, rule.toWalletId].filter((id) => id !== null)
+  const archived = await within.$count(
+    wallet,
+    and(
+      eq(wallet.spaceId, spaceId),
+      inArray(wallet.id, ids),
+      isNotNull(wallet.archivedAt),
+    ),
+  )
+  if (archived > 0) throw new Error(m.setup_recurring_wallet_archived())
+}
+
 // Active rules first by their next date, ended ones last.
 export const listRecurringRules = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
@@ -42,7 +61,7 @@ export const listRecurringRules = createServerFn({ method: 'GET' })
     const today = currentDay()
     await createDueTransactions(space.id, today)
     // Expenses entered by hand in the last 13 months that look like a subscription, minus
-    // payees that already have a rule on that wallet.
+    // payees that already have a rule on that wallet and minus archived wallets.
     const [rules, payments, wallets] = await Promise.all([
       db
         .select()
@@ -62,6 +81,10 @@ export const listRecurringRules = createServerFn({ method: 'GET' })
           categoryId: transaction.categoryId,
         })
         .from(transaction)
+        .innerJoin(
+          wallet,
+          and(eq(wallet.id, transaction.walletId), isNull(wallet.archivedAt)),
+        )
         .where(
           and(
             eq(transaction.spaceId, space.id),
@@ -73,7 +96,7 @@ export const listRecurringRules = createServerFn({ method: 'GET' })
           ),
         ),
       db
-        .select({ id: wallet.id, currency: wallet.currency })
+        .select({ id: wallet.id, name: wallet.name, currency: wallet.currency })
         .from(wallet)
         .where(eq(wallet.spaceId, space.id)),
       ensureExchangeRates(),
@@ -106,8 +129,15 @@ export const listRecurringRules = createServerFn({ method: 'GET' })
         0,
       )
 
+    // With their wallets: the form options leave archived ones out.
+    const walletOf = (id: string | null) =>
+      wallets.find((w) => w.id === id) ?? null
     return {
-      rules,
+      rules: rules.map((r) => ({
+        ...r,
+        wallet: walletOf(r.walletId),
+        toWallet: walletOf(r.toWalletId),
+      })),
       suggestions,
       yearlyExpenses,
       currency: space.baseCurrency,
@@ -179,6 +209,7 @@ export const saveRecurringRule = createServerFn({ method: 'POST' })
     }
     const start = addDays(data.startDate, -1)
     if (!data.id) {
+      await requireOpenWallets(db, space.id, values)
       await db.insert(recurringRule).values({
         ...values,
         spaceId: space.id,
@@ -190,13 +221,17 @@ export const saveRecurringRule = createServerFn({ method: 'POST' })
       // book a date this edit is about to move past.
       await db.transaction(async (tx) => {
         const [existing] = await tx
-          .select({ nextDate: recurringRule.nextDate })
+          .select({
+            nextDate: recurringRule.nextDate,
+            paused: recurringRule.paused,
+          })
           .from(recurringRule)
           .where(
             and(eq(recurringRule.spaceId, space.id), eq(recurringRule.id, id)),
           )
           .for('update')
         if (!existing) throw new Error(m.setup_recurring_not_found())
+        if (!existing.paused) await requireOpenWallets(tx, space.id, values)
         const [{ last }] = await tx
           .select({ last: max(transaction.date) })
           .from(transaction)
@@ -231,6 +266,7 @@ export const setRecurringRulePaused = createServerFn({ method: 'POST' })
         and(eq(recurringRule.spaceId, space.id), eq(recurringRule.id, data.id)),
       )
     if (!rule) throw new Error(m.setup_recurring_not_found())
+    if (!data.paused) await requireOpenWallets(db, space.id, rule)
     const today = currentDay()
     await db
       .update(recurringRule)

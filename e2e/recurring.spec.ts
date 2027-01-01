@@ -101,3 +101,51 @@ test('a payment entered by hand every month is offered as a recurring rule', asy
   await expect(page.getByText('Recurring payment created')).toBeVisible()
   await expect(suggestions).toBeHidden()
 })
+
+test('archiving a wallet pauses its recurring payments', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/wallets')
+  await page.getByRole('button', { name: 'New wallet' }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByLabel('Name').fill('Forint')
+  await sheet.getByLabel('Currency').selectOption('HUF')
+  await sheet.getByRole('button', { name: 'Create wallet' }).click()
+  await expect(page.getByText('Wallet created')).toBeVisible()
+
+  await page.goto('/recurring')
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await sheet.getByLabel('Wallet').selectOption({ label: 'Forint' })
+  await sheet.getByLabel('Amount in HUF').fill('15000')
+  await sheet.getByLabel('Category').selectOption({ label: 'Health' })
+  await sheet.getByLabel(/Paid to/).fill('E2E Rent')
+  await sheet.getByRole('button', { name: 'Create recurring payment' }).click()
+  await expect(page.getByText('Recurring payment created')).toBeVisible()
+
+  await page.goto('/wallets')
+  await page.getByRole('button', { name: /^Forint/ }).click()
+  await sheet.getByRole('button', { name: 'Archive' }).click()
+  await expect(page.getByText('Wallet archived')).toBeVisible()
+
+  // The rule keeps its own wallet and currency, in the list and in the form.
+  await page.goto('/recurring')
+  const rent = page.getByRole('button', { name: /E2E Rent/ })
+  await expect(rent).toContainText('Paused')
+  await expect(rent).toContainText('HUF 15,000')
+  await rent.click()
+  await expect(sheet.getByLabel('Amount in HUF')).toHaveValue('15000')
+  await expect(sheet.getByLabel('Wallet').locator('option:checked')).toHaveText(
+    'Forint',
+  )
+  await sheet.getByRole('button', { name: 'Resume' }).click()
+  await expect(
+    page.getByText(/wallet of this payment is archived/),
+  ).toBeVisible()
+
+  // Moved to an open wallet it can run again.
+  await sheet.getByLabel('Wallet').selectOption({ label: 'Cash' })
+  await sheet.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Recurring payment updated')).toBeVisible()
+  await rent.click()
+  await sheet.getByRole('button', { name: 'Resume' }).click()
+  await expect(rent).toContainText('Next')
+})
