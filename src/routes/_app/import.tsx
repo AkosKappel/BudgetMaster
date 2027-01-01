@@ -38,6 +38,7 @@ import {
 import { formatLocale } from '@/lib/locale'
 import { currencyDigits, formatSignedMoney, parseAmount } from '@/lib/money'
 import { formOptionsQuery, importsQuery, useActiveSpace } from '@/lib/queries'
+import { RULES_MAX, rulesToRemember } from '@/lib/rules'
 import { cn, selectClass } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import { readStatement } from '@/server/ai'
@@ -78,17 +79,6 @@ interface Reviewed extends Staged {
   // What the rules or the payee history suggested; a different pick can become a rule.
   suggested: string
 }
-
-// Rows whose category the user chose differently from the suggestion, as rules for their
-// payee (the whole payee text, so a rule never matches more than intended).
-const rulesToRemember = (rows: Reviewed[]) =>
-  rows
-    .filter((r) => r.payee.trim().length >= 2 && r.categoryId !== r.suggested)
-    .map((r) => ({
-      type: r.amount > 0 ? ('income' as const) : ('expense' as const),
-      match: r.payee.trim().slice(0, 60),
-      categoryId: r.categoryId,
-    }))
 
 // Guesses columns from common header names in English, German, Slovak and Hungarian.
 function guessMapping(header: string[], rows: string[][]): Mapping {
@@ -238,6 +228,18 @@ function Import() {
     }
   }
 
+  const saveChosenCategories = async (included: Reviewed[]) => {
+    const rules = rulesToRemember(included)
+    try {
+      for (let i = 0; i < rules.length; i += RULES_MAX)
+        await saveRules({
+          data: { spaceId: space.id, rules: rules.slice(i, i + RULES_MAX) },
+        })
+    } catch {
+      toast.error(m.setup_import_rules_failed())
+    }
+  }
+
   const confirm = async (included: Reviewed[], remember: boolean) => {
     setError(null)
     setPending(true)
@@ -254,8 +256,8 @@ function Import() {
               : undefined,
         },
       })
-      const rules = remember ? rulesToRemember(included) : []
-      if (rules.length) await saveRules({ data: { spaceId: space.id, rules } })
+      // The rows are in from here on: a failure must not offer to import them again.
+      if (remember) await saveChosenCategories(included)
       await queryClient.invalidateQueries({ queryKey: ['space', space.id] })
       toast.success(m.setup_import_done({ count }))
       await navigate({ to: '/activity' })

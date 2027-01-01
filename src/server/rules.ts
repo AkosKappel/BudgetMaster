@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { db } from '@/db'
 import { categorizationRule, category } from '@/db/schema'
+import { RULES_MAX } from '@/lib/rules'
 import { m } from '@/paraglide/messages.js'
 import { authMiddleware } from '@/server/auth'
 import { requireMembership, requireWriter } from '@/server/membership'
@@ -46,7 +47,9 @@ const ruleInput = z.object({
 // latest choice wins. Used by the rules page and by "remember" in the import review.
 export const saveRules = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
-  .validator(spaceInput.extend({ rules: z.array(ruleInput).min(1).max(200) }))
+  .validator(
+    spaceInput.extend({ rules: z.array(ruleInput).min(1).max(RULES_MAX) }),
+  )
   .handler(async ({ context, data }) => {
     const space = await requireWriter(context.user.id, data.spaceId)
     const ids = [...new Set(data.rules.map((r) => r.categoryId))]

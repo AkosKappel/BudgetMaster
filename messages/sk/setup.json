@@ -315,6 +315,7 @@
   "setup_import_too_many": "Súbor má viac ako {max} riadkov. Rozdeľ ho a importuj po častiach.",
   "setup_import_review_failed": "Riadky sa nepodarilo skontrolovať.",
   "setup_import_failed": "Import sa nepodaril. Skús to znova.",
+  "setup_import_rules_failed": "Import je hotový, ale vybrané kategórie sa nepodarilo zapamätať.",
   "setup_import_done": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

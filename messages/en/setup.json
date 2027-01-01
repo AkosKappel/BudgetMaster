@@ -297,6 +297,7 @@
   "setup_import_too_many": "The file has more than {max} rows. Split it and import the parts one by one.",
   "setup_import_review_failed": "Could not check the rows.",
   "setup_import_failed": "Could not import. Try again.",
+  "setup_import_rules_failed": "Imported, but the chosen categories could not be remembered.",
   "setup_import_done": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
