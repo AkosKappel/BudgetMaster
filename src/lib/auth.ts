@@ -154,7 +154,8 @@ export const auth = betterAuth({
       },
     },
   },
-  // The Cloudflare Tunnel in front of the app adds the visitor's address to X-Forwarded-For.
+  // nginx sends the visitor's address in X-Forwarded-For (deploy/nginx/default.conf); IPv6
+  // visitors are limited per /64 network, Better Auth's default.
   // Naming a trusted proxy makes Better Auth read the chain from the right, so an address
   // a client sends itself is ignored instead of sharing one bucket with everyone.
   advanced: {
