@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { spaceMember } from '@/db/schema'
 import { auth } from '@/lib/auth'
-import { onChange } from '@/server/live'
+import { onChange, takeStream } from '@/server/live'
 
 // Keeps proxies (the Cloudflare Tunnel) from closing an idle stream.
 const HEARTBEAT_MS = 25_000
@@ -18,6 +18,9 @@ export const Route = createFileRoute('/api/live')({
       GET: async ({ request }) => {
         const session = await auth.api.getSession({ headers: request.headers })
         if (!session) return new Response('Not signed in', { status: 401 })
+        const release = takeStream(session.user.id)
+        if (!release)
+          return new Response('Too many open streams', { status: 429 })
         // Checked per change: a stream stays open while the user joins and leaves spaces.
         const isMember = async (spaceId: string) =>
           (await db.$count(
@@ -51,6 +54,7 @@ export const Route = createFileRoute('/api/live')({
             stop = () => {
               unsubscribe()
               clearInterval(heartbeat)
+              release()
             }
             request.signal.addEventListener('abort', () => {
               stop()
@@ -58,6 +62,8 @@ export const Route = createFileRoute('/api/live')({
                 controller.close()
               } catch {}
             })
+            // Gone while the session was looked up, so the listener above never runs.
+            if (request.signal.aborted) stop()
             // Retry after 5 s if the connection drops.
             send('retry: 5000\n\n')
           },
