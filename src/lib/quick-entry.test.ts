@@ -108,3 +108,23 @@ test('the currency may follow the amount, attached or as its own word', () => {
     })
   assert.equal(parseQuickEntry('Ft Myers 20', options).payee, 'Ft Myers')
 })
+
+test('digits grouped by spaces are one amount', () => {
+  const amountOf = (line: string) => parseQuickEntry(line, options).amount
+  assert.deepEqual(parseQuickEntry('rent 150 000 Ft cash', options), {
+    amount: '150000',
+    walletId: 'w-cash',
+    payee: 'Rent',
+  })
+  assert.equal(amountOf('rent 1 500 000ft'), '1500000')
+  assert.equal(amountOf('rent 1\u00a0234,50'), '1234,50')
+  assert.equal(parseQuickEntry('+€2 500 acme', options).type, 'income')
+  assert.equal(amountOf('+€2 500 acme'), '2500')
+
+  // Not a group: too many digits before it, too few or too many in it, or after the decimals.
+  assert.equal(amountOf('bus 1500 200'), '1500')
+  assert.equal(amountOf('bus 5 20'), '5')
+  assert.equal(amountOf('bus 5 2000'), '5')
+  assert.equal(amountOf('bus 1 234,50 100'), '1234,50')
+  assert.equal(parseQuickEntry('5 flat 12 500', options).payee, 'Flat 12 500')
+})

@@ -77,6 +77,9 @@ const AMOUNT = new RegExp(
   `^([+-]?)[€$£¥]?(\\d+(?:[.,]\\d{1,2})?)(?:${CURRENCY})?$`,
   'i',
 )
+// "150 000": one to three digits, then groups of three, as Hungarian and Slovak write it.
+const FIRST_DIGITS = /^[+-]?[€$£¥]?\d{1,3}$/
+const NEXT_DIGITS = new RegExp(`^\\d{3}(?:[.,]\\d{1,2})?(?:${CURRENCY})?$`, 'i')
 const CURRENCY_WORD = new RegExp(`^(?:${CURRENCY})\\.?$`, 'i')
 
 // Lower case without accents: "Včera" becomes "vcera".
@@ -113,7 +116,12 @@ export function parseQuickEntry(
   const lower = (s: string) => s.trim().toLowerCase()
   let afterAmount = false
 
-  for (const word of text.trim().split(/\s+/).filter(Boolean)) {
+  const words = text.trim().split(/\s+/).filter(Boolean)
+  for (let i = 0; i < words.length; i++) {
+    let word = words[i]
+    if (!entry.amount && FIRST_DIGITS.test(word))
+      while (/^\D*\d+$/.test(word) && NEXT_DIGITS.test(words[i + 1] ?? ''))
+        word += words[++i]
     const key = lower(word)
     // "800 Ft": the wallet decides the currency, so the word only must not become the payee.
     if (afterAmount && CURRENCY_WORD.test(word)) {
