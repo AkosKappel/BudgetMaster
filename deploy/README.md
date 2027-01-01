@@ -43,9 +43,10 @@ It finds the commit of the latest green CI run (`gh`), checks that the image exi
 the database next to the nightly backups, sets `IMAGE_TAG`, pulls, starts (migrations run
 first), waits for the health check and runs the smoke test (`smoke.ts`: health, sign-in
 page with its CSP, a demo sign-in, which counts against the 5 per hour limit). Each deploy
-is appended to `deploys.log`. `./deploy.sh sha-1234567` deploys a given tag, which is also
-how to go back; migrations only move forward, so go back only to a version with the same
-schema, or restore the dump the script made.
+is appended to `deploys.log`. Running it again after a failed deploy deploys again.
+`./deploy.sh sha-1234567` deploys a given tag, which is also how to go back; migrations only
+move forward, so go back only to a version with the same schema, or restore the dump the
+script made.
 
 After the first deploy, check `docker compose logs app` for Better Auth's warning that it
 "could not determine a client IP": without the visitor's address from the tunnel,
