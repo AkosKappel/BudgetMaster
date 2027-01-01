@@ -54,7 +54,8 @@ const securityHeaders = createMiddleware().server(({ next }) => {
 })
 
 // One JSON line per request in production, for `docker compose logs`. The query string is
-// left out: it can hold search text such as payee names. Errors keep their stack trace.
+// left out: it can hold search text such as payee names. So are the single-use tokens in the
+// path of invite and password reset links. Errors keep their stack trace.
 const requestLog = createMiddleware().server(async ({ request, next }) => {
   if (!import.meta.env.PROD) return next()
   const started = performance.now()
@@ -63,7 +64,10 @@ const requestLog = createMiddleware().server(async ({ request, next }) => {
   const entry = {
     id,
     method: request.method,
-    path: new URL(request.url).pathname,
+    path: new URL(request.url).pathname.replace(
+      /^(\/invite\/|\/api\/auth\/reset-password\/).+/,
+      '$1:token',
+    ),
   }
   try {
     const result = await next()
